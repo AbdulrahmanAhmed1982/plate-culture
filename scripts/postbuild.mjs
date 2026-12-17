@@ -1,0 +1,94 @@
+/**
+ * Post-build step (runs after `vite build`):
+ *  1. Writes a real HTML file for every route (dist/numbers/pc-001/index.html, …) with its own
+ *     <title>, meta description, canonical and Open Graph tags, so every page is directly
+ *     linkable and indexable on static hosts such as GitHub Pages.
+ *  2. Generates sitemap.xml and robots.txt.
+ *  3. Writes 404.html (SPA fallback for unknown URLs).
+ *
+ * Env: SITE_URL (e.g. https://plateculture.ae) and BASE_PATH (e.g. /plate-culture/).
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(root, 'dist');
+const SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://example.com').replace(/\/$/, '');
+const BASE = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
+const abs = (p) => `${SITE_URL}${BASE.replace(/\/$/, '')}${p}`;
+
+const { default: ar } = await import('../src/i18n/ar.ts');
+const { default: en } = await import('../src/i18n/en.ts');
+const { numbers } = JSON.parse(readFileSync(join(root, 'src/data/numbers.json'), 'utf8'));
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `{${k}}`);
+const price = (n) => `${new Intl.NumberFormat('en-US').format(n)} درهم`;
+
+const pages = [
+  { path: '/', m: ar.meta.home, priority: '1.0' },
+  { path: '/numbers', m: ar.meta.numbers, priority: '0.9' },
+  { path: '/list-your-number', m: ar.meta.list, priority: '0.7' },
+  { path: '/how-it-works', m: ar.meta.how, priority: '0.6' },
+  { path: '/about', m: ar.meta.about, priority: '0.5' },
+  { path: '/contact', m: ar.meta.contact, priority: '0.6' },
+  { path: '/legal', m: ar.meta.legal, priority: '0.3' },
+  ...numbers.map((n) => {
+    const plate = `${n.code} ${n.number}`;
+    return {
+      path: `/numbers/${n.id}`, priority: '0.8', lastmod: n.updatedAt,
+      m: {
+        title: fmt(ar.meta.number.title, { plate, emirate: ar.emirates[n.emirate] }),
+        desc: fmt(ar.meta.number.desc, { plate, emirate: ar.emirates[n.emirate], category: ar.categories[n.category], price: price(n.price) }),
+      },
+      enTitle: fmt(en.meta.number.title, { plate, emirate: en.emirates[n.emirate] }),
+    };
+  }),
+];
+
+const template = readFileSync(join(dist, 'index.html'), 'utf8');
+
+function head({ path, m }, { noindex = false } = {}) {
+  const url = abs(path);
+  return [
+    `<title>${esc(m.title)}</title>`,
+    `<meta name="description" content="${esc(m.desc)}" />`,
+    `<meta name="robots" content="${noindex ? 'noindex, nofollow' : 'index, follow'}" />`,
+    `<link rel="canonical" href="${esc(url)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="PLATE CULTURE" />`,
+    `<meta property="og:locale" content="ar_AE" />`,
+    `<meta property="og:locale:alternate" content="en_AE" />`,
+    `<meta property="og:title" content="${esc(m.title)}" />`,
+    `<meta property="og:description" content="${esc(m.desc)}" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:image" content="${esc(abs('/og-image.png'))}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  ].join('\n    ');
+}
+
+const render = (page, opts) => template.replace(/<!--SEO-->[\s\S]*?<!--\/SEO-->/, head(page, opts));
+
+for (const page of pages) {
+  const out = page.path === '/' ? join(dist, 'index.html') : join(dist, page.path, 'index.html');
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, render(page));
+}
+writeFileSync(join(dist, '404.html'), render({ path: '/404', m: ar.meta.notFound }, { noindex: true }));
+mkdirSync(join(dist, 'demo/submissions'), { recursive: true });
+writeFileSync(join(dist, 'demo/submissions/index.html'), render({ path: '/demo/submissions', m: ar.meta.submissions }, { noindex: true }));
+
+const today = new Date().toISOString().slice(0, 10);
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map((p) => `  <url><loc>${abs(p.path)}</loc><lastmod>${p.lastmod || today}</lastmod><priority>${p.priority}</priority></url>`).join('\n')}
+</urlset>
+`;
+writeFileSync(join(dist, 'sitemap.xml'), sitemap);
+writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: ${BASE}demo/\n\nSitemap: ${abs('/sitemap.xml')}\n`);
+writeFileSync(join(dist, '.nojekyll'), '');
+
+console.log(`postbuild: ${pages.length} pages pre-rendered, sitemap.xml, robots.txt, 404.html  (SITE_URL=${SITE_URL}, BASE=${BASE})`);

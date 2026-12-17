@@ -1,0 +1,512 @@
+{
+  "when": "2026-12-17T20:17:22.087Z",
+  "total": 101,
+  "failed": 0,
+  "results": [
+    {
+      "name": "render mobile ar /",
+      "ok": true,
+      "detail": "PLATE CULTURE | اكتشف أرقام اللوحات المميزة في الإمارات"
+    },
+    {
+      "name": "render mobile ar /numbers",
+      "ok": true,
+      "detail": "كتالوج الأرقام | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /numbers/pc-001",
+      "ok": true,
+      "detail": "A 7777 · دبي | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /numbers/pc-019",
+      "ok": true,
+      "detail": "N 5000 · رأس الخيمة | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /list-your-number",
+      "ok": true,
+      "detail": "اعرض رقمك | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /how-it-works",
+      "ok": true,
+      "detail": "كيف نعمل | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /about",
+      "ok": true,
+      "detail": "من نحن | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /contact",
+      "ok": true,
+      "detail": "تواصل معنا | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /legal",
+      "ok": true,
+      "detail": "إخلاء المسؤولية والخصوصية | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /demo/submissions",
+      "ok": true,
+      "detail": "الطلبات التجريبية | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /",
+      "ok": true,
+      "detail": "PLATE CULTURE — Discover Distinctive UAE Plate Numbers"
+    },
+    {
+      "name": "render mobile en /numbers",
+      "ok": true,
+      "detail": "Numbers Catalogue | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /numbers/pc-001",
+      "ok": true,
+      "detail": "A 7777 · Dubai | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /numbers/pc-019",
+      "ok": true,
+      "detail": "N 5000 · Ras Al Khaimah | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /list-your-number",
+      "ok": true,
+      "detail": "List Your Number | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /how-it-works",
+      "ok": true,
+      "detail": "How It Works | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /about",
+      "ok": true,
+      "detail": "About | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /contact",
+      "ok": true,
+      "detail": "Contact | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /legal",
+      "ok": true,
+      "detail": "Disclaimer & Privacy | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /demo/submissions",
+      "ok": true,
+      "detail": "Test submissions | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /",
+      "ok": true,
+      "detail": "PLATE CULTURE | اكتشف أرقام اللوحات المميزة في الإمارات"
+    },
+    {
+      "name": "render tablet ar /numbers",
+      "ok": true,
+      "detail": "كتالوج الأرقام | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /numbers/pc-001",
+      "ok": true,
+      "detail": "A 7777 · دبي | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /numbers/pc-019",
+      "ok": true,
+      "detail": "N 5000 · رأس الخيمة | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /list-your-number",
+      "ok": true,
+      "detail": "اعرض رقمك | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /how-it-works",
+      "ok": true,
+      "detail": "كيف نعمل | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /about",
+      "ok": true,
+      "detail": "من نحن | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /contact",
+      "ok": true,
+      "detail": "تواصل معنا | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /legal",
+      "ok": true,
+      "detail": "إخلاء المسؤولية والخصوصية | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /demo/submissions",
+      "ok": true,
+      "detail": "الطلبات التجريبية | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /",
+      "ok": true,
+      "detail": "PLATE CULTURE — Discover Distinctive UAE Plate Numbers"
+    },
+    {
+      "name": "render tablet en /numbers",
+      "ok": true,
+      "detail": "Numbers Catalogue | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /numbers/pc-001",
+      "ok": true,
+      "detail": "A 7777 · Dubai | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /numbers/pc-019",
+      "ok": true,
+      "detail": "N 5000 · Ras Al Khaimah | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /list-your-number",
+      "ok": true,
+      "detail": "List Your Number | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /how-it-works",
+      "ok": true,
+      "detail": "How It Works | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /about",
+      "ok": true,
+      "detail": "About | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /contact",
+      "ok": true,
+      "detail": "Contact | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /legal",
+      "ok": true,
+      "detail": "Disclaimer & Privacy | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /demo/submissions",
+      "ok": true,
+      "detail": "Test submissions | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /",
+      "ok": true,
+      "detail": "PLATE CULTURE | اكتشف أرقام اللوحات المميزة في الإمارات"
+    },
+    {
+      "name": "render desktop ar /numbers",
+      "ok": true,
+      "detail": "كتالوج الأرقام | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /numbers/pc-001",
+      "ok": true,
+      "detail": "A 7777 · دبي | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /numbers/pc-019",
+      "ok": true,
+      "detail": "N 5000 · رأس الخيمة | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /list-your-number",
+      "ok": true,
+      "detail": "اعرض رقمك | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /how-it-works",
+      "ok": true,
+      "detail": "كيف نعمل | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /about",
+      "ok": true,
+      "detail": "من نحن | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /contact",
+      "ok": true,
+      "detail": "تواصل معنا | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /legal",
+      "ok": true,
+      "detail": "إخلاء المسؤولية والخصوصية | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /demo/submissions",
+      "ok": true,
+      "detail": "الطلبات التجريبية | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /",
+      "ok": true,
+      "detail": "PLATE CULTURE — Discover Distinctive UAE Plate Numbers"
+    },
+    {
+      "name": "render desktop en /numbers",
+      "ok": true,
+      "detail": "Numbers Catalogue | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /numbers/pc-001",
+      "ok": true,
+      "detail": "A 7777 · Dubai | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /numbers/pc-019",
+      "ok": true,
+      "detail": "N 5000 · Ras Al Khaimah | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /list-your-number",
+      "ok": true,
+      "detail": "List Your Number | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /how-it-works",
+      "ok": true,
+      "detail": "How It Works | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /about",
+      "ok": true,
+      "detail": "About | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /contact",
+      "ok": true,
+      "detail": "Contact | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /legal",
+      "ok": true,
+      "detail": "Disclaimer & Privacy | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /demo/submissions",
+      "ok": true,
+      "detail": "Test submissions | PLATE CULTURE"
+    },
+    {
+      "name": "default language is Arabic (RTL)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "toggle switches to English (LTR)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "English kept after in-app navigation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "English kept after full reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "toggle back to Arabic",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "catalogue lists 20 numbers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "partial search \"77\" → 3 results",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "search is reflected in URL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "emirate filter Dubai → 5, all Dubai",
+      "ok": true,
+      "detail": "Dubai,Dubai,Dubai,Dubai,Dubai"
+    },
+    {
+      "name": "Dubai + Repeated → 2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sort low→high within filter",
+      "ok": true,
+      "detail": "pc-001,pc-016"
+    },
+    {
+      "name": "sort high→low",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "filters restored from shared URL",
+      "ok": true,
+      "detail": "http://localhost:4173/numbers?lang=en&emirate=dubai&category=repeated&sort=price-desc"
+    },
+    {
+      "name": "price range 30K–60K → 3",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "featured only → 6",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2-digit numbers → 3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "status Sold → 1 (PC-019)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no-match shows empty state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "search by reference PC-006",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile filter sheet opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: Sharjah filter applied → 3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile menu opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile menu navigates and closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "detail shows price, emirate, category, ref, status, update date",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WhatsApp enquiry message includes the plate",
+      "ok": true,
+      "detail": "Hello, I am interested in plate number A 7777 listed on Plate Culture. Please share more details about its availability and asking price."
+    },
+    {
+      "name": "similar numbers shown (4)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "share copies link and shows confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown number shows not-found",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sold number hides WhatsApp enquiry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "empty submit shows errors & summary",
+      "ok": true,
+      "detail": "9 invalid fields"
+    },
+    {
+      "name": "email required when preferred contact is email",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "invalid mobile rejected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "valid submission shows success with honest local-only message",
+      "ok": true,
+      "detail": "Request receivedThank you. Your request has been saved in this test version (on "
+    },
+    {
+      "name": "submission saved to local storage with all fields",
+      "ok": true,
+      "detail": "{\"fullName\":\"Demo Tester\",\"mobile\":\"+971 50 123 4567\",\"whatsapp\":\"+971 50 123 4567\",\"plateCode\":\"B\",\"plateNumber\":\"12345\",\"emirate\":\"sharjah\",\"category\":\"pattern\",\"expectedPrice\":15000,\"negotiable\":true,\"additionalDetails\":\"\",\"preferredContact\":\"email\",\"email\":\"tester@example.com\",\"confirmedAuthority\":true,\"consentToContact\":true}"
+    },
+    {
+      "name": "submission retrievable on /demo/submissions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "contact: empty submit shows Arabic errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "contact: valid submit shows success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all 42 internal links resolve",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pre-rendered page has its own title/description/OG",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sitemap lists 27 URLs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robots.txt references sitemap",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+import { SITE } from '../config/site';
+
+export const enquiryMessage = (plate: string) =>
+  `Hello, I am interested in plate number ${plate} listed on Plate Culture. Please share more details about its availability and asking price.`;
+
+export const generalMessage = () =>
+  'Hello, I would like to know more about Plate Culture.';
+
+/** Builds a wa.me link. Without a configured number WhatsApp lets the user pick a chat. */
+export function whatsappLink(text: string): string {
+  const digits = SITE.whatsappNumber.replace(/\D/g, '');
+  const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
+  return `${base}?text=${encodeURIComponent(text)}`;
+}
+
+export const whatsappConfigured = () => SITE.whatsappNumber.replace(/\D/g, '').length >= 8;
