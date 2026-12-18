@@ -1,4 +1,6 @@
 import type { CategoryId, EmirateId, ListingStatus, PlateNumber } from '../data/types';
+import { matchPattern, normalisePattern, toLatinDigits } from './patterns';
+import { analyze, type TraitId } from './identity';
 
 export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc';
 
@@ -11,20 +13,22 @@ export interface Filters {
   statuses: ListingStatus[];
   featuredOnly: boolean;
   digits: number | null;
+  code: string;          // exact plate code, e.g. "A" ("" = any)
+  pattern: string;       // shape / wildcard pattern, e.g. "AABB", "77??" ("" = any)
+  traits: TraitId[];     // number identity traits, e.g. repeated, palindrome
   sort: SortKey;
 }
 
 export const EMPTY_FILTERS: Filters = {
   q: '', emirates: [], categories: [], minPrice: null, maxPrice: null,
-  statuses: [], featuredOnly: false, digits: null, sort: 'featured',
+  statuses: [], featuredOnly: false, digits: null, code: '', pattern: '', traits: [], sort: 'featured',
 };
 
 /** Normalise user search text: Arabic-Indic digits → Latin, strip spaces/dashes, uppercase. */
 export function normaliseQuery(q: string): string {
-  return q
-    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[\s\-_.]/g, '')
+  return toLatinDigits(q)
+    .replace(/[*_؟]/g, '?')
+    .replace(/[\s\-.]/g, '')
     .toUpperCase();
 }
 
@@ -32,6 +36,13 @@ export function normaliseQuery(q: string): string {
 export function matchesQuery(n: PlateNumber, q: string): boolean {
   const nq = normaliseQuery(q);
   if (!nq) return true;
+  // Wildcards in the main search box: "77??", "1?11", or with a code prefix "A77??"
+  if (nq.includes('?')) {
+    const m = /^([A-Z]{0,3})([0-9?]{1,5})$/.exec(nq);
+    if (!m) return false;
+    if (m[1] && m[1] !== n.code.toUpperCase()) return false;
+    return matchPattern(n.number, m[2]);
+  }
   const hay = [n.number, `${n.code}${n.number}`, n.id.replace('-', '').toUpperCase(), n.id.toUpperCase().replace('-', '')];
   return hay.some((h) => h.toUpperCase().includes(nq));
 }
@@ -43,6 +54,15 @@ export function applyFilters(list: PlateNumber[], f: Filters): PlateNumber[] {
     if (f.categories.length && !f.categories.includes(n.category)) return false;
     if (f.statuses.length && !f.statuses.includes(n.status)) return false;
     if (f.featuredOnly && !n.featured) return false;
+    if (f.code && n.code.toUpperCase() !== f.code.toUpperCase()) return false;
+    if (f.pattern) {
+      const p = normalisePattern(f.pattern);
+      if (!p || !matchPattern(n.number, p)) return false;
+    }
+    if (f.traits.length) {
+      const tr = analyze(n.number);
+      if (!f.traits.every((x) => tr.includes(x))) return false;
+    }
     if (f.minPrice != null && n.price < f.minPrice) return false;
     if (f.maxPrice != null && n.price > f.maxPrice) return false;
     if (f.digits != null) {
@@ -53,7 +73,7 @@ export function applyFilters(list: PlateNumber[], f: Filters): PlateNumber[] {
   return sortNumbers(out, f.sort);
 }
 
-const statusRank: Record<ListingStatus, number> = { available: 0, 'under-review': 1, reserved: 2, sold: 3 };
+const statusRank: Record<ListingStatus, number> = { available: 0, 'under-negotiation': 1, sold: 2, 'pending-review': 3 };
 
 export function sortNumbers(list: PlateNumber[], sort: SortKey): PlateNumber[] {
   const arr = [...list];
@@ -83,7 +103,7 @@ const num = (v: string | null): number | null => {
 
 export function filtersFromParams(
   p: URLSearchParams,
-  allowed: { emirates: readonly EmirateId[]; categories: readonly CategoryId[]; statuses: readonly ListingStatus[] },
+  allowed: { emirates: readonly EmirateId[]; categories: readonly CategoryId[]; statuses: readonly ListingStatus[]; traits: readonly TraitId[] },
 ): Filters {
   const sort = p.get('sort') as SortKey | null;
   return {
@@ -95,6 +115,9 @@ export function filtersFromParams(
     maxPrice: num(p.get('max')),
     featuredOnly: p.get('featured') === '1',
     digits: num(p.get('digits')),
+    code: (p.get('code') ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3),
+    pattern: normalisePattern(p.get('pattern') ?? ''),
+    traits: list(p.get('trait'), allowed.traits),
     sort: sort && ['featured', 'newest', 'price-asc', 'price-desc'].includes(sort) ? sort : 'featured',
   };
 }
@@ -110,13 +133,17 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
   if (f.maxPrice != null) p.set('max', String(f.maxPrice));
   if (f.featuredOnly) p.set('featured', '1');
   if (f.digits != null) p.set('digits', String(f.digits));
+  if (f.code) p.set('code', f.code);
+  if (f.pattern) p.set('pattern', f.pattern);
+  if (f.traits.length) p.set('trait', f.traits.join(','));
   if (f.sort !== 'featured') p.set('sort', f.sort);
   return p;
 }
 
 export function activeFilterCount(f: Filters): number {
   return (f.q ? 1 : 0) + f.emirates.length + f.categories.length + f.statuses.length +
-    (f.minPrice != null ? 1 : 0) + (f.maxPrice != null ? 1 : 0) + (f.featuredOnly ? 1 : 0) + (f.digits != null ? 1 : 0);
+    (f.minPrice != null ? 1 : 0) + (f.maxPrice != null ? 1 : 0) + (f.featuredOnly ? 1 : 0) + (f.digits != null ? 1 : 0) +
+    (f.code ? 1 : 0) + (f.pattern ? 1 : 0) + f.traits.length;
 }
 
 /** Similar numbers: same category first, then same emirate, then closest price. */

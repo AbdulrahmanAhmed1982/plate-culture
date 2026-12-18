@@ -1,0 +1,21 @@
+{
+  "_notice": "SAMPLE BUYER REQUESTS ONLY. These are fictional examples that show how the Wanted Numbers board works. They are not real buyers. Never store phone numbers or emails in this file.",
+  "requests": [
+    { "id": "wr-001", "displayName": {"en": "Sample buyer · A", "ar": "مشترٍ تجريبي · أ"}, "emirate": "dubai", "code": "", "pattern": "AAAA", "budgetMin": 30000, "budgetMax": 70000, "preferredContact": "whatsapp", "createdAt": "2026-12-15", "status": "open",
+      "description": {"en": "Looking for any four-digit repeated number in Dubai.", "ar": "أبحث عن أي رقم رباعي مكرر في دبي."} },
+    { "id": "wr-002", "displayName": {"en": "Sample buyer · B", "ar": "مشترٍ تجريبي · ب"}, "emirate": "any", "code": "", "pattern": "77??", "budgetMin": null, "budgetMax": 25000, "preferredContact": "whatsapp", "createdAt": "2026-12-14", "status": "open",
+      "description": {"en": "A number starting with 77, any emirate.", "ar": "رقم يبدأ بـ 77 في أي إمارة."} },
+    { "id": "wr-003", "displayName": {"en": "Sample buyer · C", "ar": "مشترٍ تجريبي · ج"}, "emirate": "abu-dhabi", "code": "", "pattern": "ABBA", "budgetMin": 8000, "budgetMax": 20000, "preferredContact": "call", "createdAt": "2026-12-13", "status": "open",
+      "description": {"en": "Mirrored four-digit number (like 1221) in Abu Dhabi.", "ar": "رقم رباعي متناظر (مثل 1221) في أبوظبي."} },
+    { "id": "wr-004", "displayName": {"en": "Sample buyer · D", "ar": "مشترٍ تجريبي · د"}, "emirate": "any", "code": "", "pattern": "??", "budgetMin": 20000, "budgetMax": 90000, "preferredContact": "whatsapp", "createdAt": "2026-12-16", "status": "open",
+      "description": {"en": "Any two-digit number. Flexible on emirate.", "ar": "أي رقم من خانتين، مرن في الإمارة."} },
+    { "id": "wr-005", "displayName": {"en": "Sample buyer · E", "ar": "مشترٍ تجريبي · هـ"}, "emirate": "ras-al-khaimah", "code": "", "pattern": "1971", "budgetMin": null, "budgetMax": 20000, "preferredContact": "email", "createdAt": "2026-12-12", "status": "open",
+      "description": {"en": "1971 in Ras Al Khaimah for a family occasion.", "ar": "الرقم 1971 في رأس الخيمة لمناسبة عائلية."} },
+    { "id": "wr-006", "displayName": {"en": "Sample buyer · F", "ar": "مشترٍ تجريبي · و"}, "emirate": "sharjah", "code": "", "pattern": "AAA", "budgetMin": 20000, "budgetMax": 45000, "preferredContact": "whatsapp", "createdAt": "2026-12-11", "status": "open",
+      "description": {"en": "Three identical digits in Sharjah.", "ar": "ثلاث خانات متطابقة في الشارقة."} },
+    { "id": "wr-007", "displayName": {"en": "Sample buyer · G", "ar": "مشترٍ تجريبي · ز"}, "emirate": "any", "code": "", "pattern": "", "budgetMin": null, "budgetMax": 6000, "preferredContact": "whatsapp", "createdAt": "2026-12-17", "status": "open",
+      "description": {"en": "First distinctive number, budget under AED 6,000.", "ar": "أول رقم مميز بميزانية أقل من 6,000 درهم."} },
+    { "id": "wr-008", "displayName": {"en": "Sample buyer · H", "ar": "مشترٍ تجريبي · ح"}, "emirate": "dubai", "code": "Z", "pattern": "", "budgetMin": 40000, "budgetMax": 120000, "preferredContact": "call", "createdAt": "2026-12-10", "status": "open",
+      "description": {"en": "Any premium number with code Z in Dubai.", "ar": "أي رقم مميز برمز Z في دبي."} }
+  ]
+}

@@ -13,6 +13,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/pages.css';
+import './styles/features.css';
 import { I18nProvider } from './i18n';
 import App from './App';
 

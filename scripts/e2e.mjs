@@ -5,7 +5,8 @@
  * Writes a JSON report to .e2e/report.json and screenshots to .e2e/shots/.
  */
 import puppeteer from 'puppeteer-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 const BASE = process.env.E2E_URL || 'http://localhost:4173';
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
@@ -35,9 +36,10 @@ async function newPage(vp = 'desktop') {
 const go = (page, path) => page.goto(BASE + path, { waitUntil: 'networkidle0' });
 const text = (page, sel) => page.$eval(sel, (e) => e.textContent.trim());
 const retype = async (page, sel, val) => { await page.$eval(sel, (e) => { e.focus(); e.select(); }); await page.keyboard.press('Backspace'); await page.type(sel, val); };
+const tap = (page, sel) => page.$eval(sel, (e) => e.click());
 const count = (page) => page.$eval('[data-testid=result-count]', (e) => Number(e.dataset.count));
 
-const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/demo/submissions'];
+const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/wanted', '/wanted/new', '/matching', '/studio', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/privacy', '/terms', '/demo/submissions'];
 
 // 1. Every page × language × viewport: renders, correct dir/lang, no errors, no horizontal overflow
 for (const vp of Object.keys(VIEWPORTS)) {
@@ -53,7 +55,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
       const ok = info.dir === (lang === 'ar' ? 'rtl' : 'ltr') && info.lang === lang && info.overflow <= 0 && info.h1 && page.errors.length === 0;
       check(`render ${vp} ${lang} ${r}`, ok, ok ? info.title : JSON.stringify({ ...info, errors: page.errors }));
       page.errors.length = 0;
-      if (['/', '/numbers', '/numbers/pc-001', '/list-your-number'].includes(r)) {
+      if (['/', '/numbers', '/numbers/pc-001', '/wanted', '/matching', '/studio'].includes(r)) {
         await page.screenshot({ path: `.e2e/shots/${vp}-${lang}${r.replace(/\//g, '_') || '_home'}.png`, fullPage: true });
       }
     }
@@ -84,7 +86,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
 {
   const page = await newPage('desktop');
   await go(page, '/numbers?lang=en');
-  check('catalogue lists 20 numbers', (await count(page)) === 20);
+  check('catalogue lists 22 public numbers (pending-review hidden)', (await count(page)) === 22);
   await page.type('[data-testid=search-input]', '77');
   await page.waitForFunction(() => document.querySelector('[data-testid=result-count]').dataset.count === '3', { timeout: 3000 }).catch(() => {});
   check('partial search "77" → 3 results', (await count(page)) === 3, await count(page));
@@ -135,7 +137,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await sleep(150);
   await page.click('.sheet-foot .btn-dark');
   await sleep(400);
-  check('mobile: Sharjah filter applied → 3', (await count(page)) === 3);
+  check('mobile: Sharjah filter applied → 4', (await count(page)) === 4);
   await go(page, '/');
   await page.click('[data-testid=menu-btn]');
   await sleep(400);
@@ -192,7 +194,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   check('email required when preferred contact is email', await page.$eval('#email', (e) => e.getAttribute('aria-invalid') === 'true'));
   await page.type('#email', 'tester@example.com');
   await retype(page, '#mobile', '12345');
-  await page.click('#authority'); await page.click('#consent');
+  await page.click('#authority'); await page.click('#consent'); await page.click('#terms');
   await page.click('[data-testid=list-submit]');
   await sleep(200);
   check('invalid mobile rejected', await page.$eval('#mobile', (e) => e.getAttribute('aria-invalid') === 'true'));
@@ -201,7 +203,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await page.waitForSelector('[data-testid=list-success]', { timeout: 3000 }).catch(() => {});
   const success = await page.$('[data-testid=list-success]');
   const successText = success ? await text(page, '[data-testid=list-success]') : '';
-  check('valid submission shows success with honest local-only message', !!success && successText.includes('this device only'), successText.slice(0, 80));
+  check('valid submission shows success with honest local-only message', !!success && successText.includes('this device only') && successText.includes('pending review'), successText.slice(0, 80));
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pc.submissions.v1') || '[]'));
   check('submission saved to local storage with all fields', stored.length === 1 && stored[0].data.plateNumber === '12345' && stored[0].data.plateCode === 'B' && stored[0].data.whatsapp === '+971 50 123 4567' && stored[0].delivery === 'local-only', JSON.stringify(stored[0]?.data));
   await go(page, '/demo/submissions?lang=en');
@@ -225,12 +227,192 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await page.close();
 }
 
+// 10. Smart search
+{
+  const page = await newPage('desktop');
+  await go(page, '/numbers?lang=en');
+  await page.type('[data-testid=search-input]', '77??');
+  await page.waitForFunction(() => document.querySelector('[data-testid=result-count]').dataset.count === '1', { timeout: 3000 }).catch(() => {});
+  check('wildcard search 77?? → A 7777 only', (await count(page)) === 1 && (await page.$eval('[data-testid=number-card]', (e) => e.dataset.id)) === 'pc-001');
+  await go(page, '/numbers?lang=en');
+  await tap(page, '[data-filter=pattern][data-value=ABAB]');
+  await sleep(150);
+  check('shape chip ABAB → 2 (2020, 5050)', (await count(page)) === 2);
+  await tap(page, '[data-filter=pattern][data-value=ABAB]');
+  await tap(page, '[data-filter=trait][data-value=palindrome]');
+  await sleep(150);
+  check('trait Palindrome → 3', (await count(page)) === 3);
+  await tap(page, '[data-filter=trait][data-value=palindrome]');
+  await tap(page, '[data-filter=trait][data-value=sequential]');
+  await sleep(150);
+  check('trait Sequential → 1 (1234)', (await count(page)) === 1);
+  await go(page, '/numbers?lang=en');
+  await page.type('[data-testid=code-input]', 'a');
+  await sleep(200);
+  check('plate code filter A → 2', (await count(page)) === 2);
+  await page.type('[data-testid=pattern-input]', '7#');
+  await sleep(150);
+  check('invalid pattern shows an error', await page.$eval('[data-testid=pattern-input]', (e) => e.getAttribute('aria-invalid') === 'true'));
+  await go(page, '/numbers?lang=en&pattern=AAAA&emirate=dubai');
+  check('pattern + emirate from URL → 1', (await count(page)) === 1);
+  await page.click('.active-chips .chip:last-child');
+  await sleep(150);
+  check('clear all resets to 22', (await count(page)) === 22);
+  await page.close();
+}
+
+// 11. Wanted board + offer dialog
+{
+  const page = await newPage('desktop');
+  await go(page, '/wanted?lang=en');
+  await page.evaluate(() => { localStorage.removeItem('pc.submissions.v1'); localStorage.removeItem('pc.wanted.v1'); });
+  await go(page, '/wanted?lang=en');
+  const wc = () => page.$eval('[data-testid=wanted-count]', (e) => Number(e.dataset.count));
+  check('wanted board shows 8 sample requests + sample notice', (await wc()) === 8 && !!(await page.$('[data-testid=sample-notice]')));
+  await page.click('[data-filter=w-emirate][data-value=dubai]');
+  await sleep(150);
+  check('wanted filter Dubai (incl. "any emirate") → 5', (await wc()) === 5, await wc());
+  await page.click('[data-filter=w-budget][data-value="25000"]');
+  await sleep(150);
+  check('wanted filter budget ≤25K within Dubai → 2', (await wc()) === 2, await wc());
+  await go(page, '/wanted?lang=en');
+  const contact = await page.$eval('[data-testid=wanted-contact]', (a) => decodeURIComponent(a.href));
+  check('contact goes via PLATE CULTURE with request ref (no requester contact)', contact.includes('WR-001') && contact.startsWith('https://wa.me/'));
+  await page.click('[data-testid=wanted-offer]');
+  await sleep(200);
+  check('offer dialog opens', await page.$eval('[data-testid=offer-dialog]', (d) => d.open));
+  await page.click('[data-testid=offer-submit]');
+  await sleep(150);
+  check('offer requires consent', (await page.$$('[data-testid=offer-dialog] .error')).length >= 1);
+  await page.click('#offer-consent');
+  await page.click('[data-testid=offer-submit]');
+  await page.waitForSelector('[data-testid=offer-success]', { timeout: 2000 }).catch(() => {});
+  const offerTxt = (await page.$('[data-testid=offer-success]')) ? await text(page, '[data-testid=offer-success]') : '';
+  check('offer saved locally with honest message', offerTxt.includes('this device only'), offerTxt.slice(0, 60));
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('pc.submissions.v1') || '[]'));
+  check('offer stored (kind offer, listing PC-001 for WR-001)', st[0]?.kind === 'offer' && st[0].data.requestRef === 'WR-001' && st[0].data.listingRef === 'PC-001', JSON.stringify(st[0]?.data));
+  await page.keyboard.press('Escape');
+  await page.close();
+}
+
+// 12. Submit a request
+{
+  const page = await newPage('mobile');
+  await go(page, '/wanted/new?lang=en');
+  await page.click('[data-testid=wanted-form-submit]');
+  await sleep(200);
+  check('request: empty submit shows errors', (await page.$$('[aria-invalid=true]')).length >= 3 && !!(await page.$('[data-testid=err-summary]')));
+  await page.select('#w-emirate', 'dubai');
+  await page.type('#w-pattern', 'aaaa');
+  await page.type('#w-max', '60000');
+  await page.type('#w-min', '70000');
+  await page.type('#w-name', 'Tester');
+  await page.type('#w-mobile', '0501234567');
+  await page.click('input[name=w-contactMethod][value=whatsapp]');
+  await page.click('#w-consent');
+  await page.click('[data-testid=wanted-form-submit]');
+  await sleep(200);
+  check('request: budget order validated', await page.$eval('#w-max', (e) => e.getAttribute('aria-invalid') === 'true'));
+  await retype(page, '#w-min', '30000');
+  check('request: live preview counts matches', (await text(page, '[data-testid=preview-matches]')).endsWith('1'));
+  await page.click('[data-testid=wanted-form-submit]');
+  await page.waitForSelector('[data-testid=wanted-success]', { timeout: 2000 }).catch(() => {});
+  const ok = (await page.$('[data-testid=wanted-success]')) ? await text(page, '[data-testid=wanted-success]') : '';
+  check('request saved locally, pending review, not sent', ok.includes('this device only') && ok.includes('Pending review'), ok.slice(0, 80));
+  const ref = (await page.$('[data-testid=wanted-ref]')) ? await text(page, '[data-testid=wanted-ref]') : '';
+  await go(page, '/wanted?lang=en');
+  check('own request appears on this device only, marked pending', !!(await page.$(`[data-testid=wanted-local] [data-id="${ref.toLowerCase()}"]`)), ref);
+  await go(page, `/matching?request=${ref.toLowerCase()}&lang=en`);
+  check('own request matched to A 7777', (await page.$$eval('[data-testid=match-results] .match-item', (els) => els.map((e) => e.dataset.id))).join() === 'pc-001');
+  await page.close();
+}
+
+// 13. Smart matching
+{
+  const page = await newPage('desktop');
+  await go(page, '/matching?lang=en');
+  const reasons = await page.$$eval('[data-testid=match-results] [data-reason]', (els) => els.map((e) => e.dataset.reason));
+  check('default request WR-001 → PC-001 with reasons', reasons.join() === 'emirate,pattern,budget', reasons.join());
+  check('matching shows demo disclaimer', !!(await page.$('[data-testid=matching-notice]')));
+  await page.click('[data-testid=tab-listing]');
+  await sleep(200);
+  await page.select('[data-testid=pick-listing]', 'pc-014');
+  await sleep(200);
+  const reqs = await page.$$eval('[data-testid=match-results] .match-item', (els) => els.map((e) => e.dataset.id));
+  check('listing M 77 matches wanted requests (wr-004 two digits)', reqs.includes('wr-004'), reqs.join());
+  check('listing tab reflected in URL', page.url().includes('listing=pc-014'));
+  await page.close();
+}
+
+// 14. Plate Studio
+{
+  const page = await newPage('desktop');
+  await go(page, '/studio?lang=en');
+  await retype(page, '[data-testid=studio-number]', '1234');
+  await retype(page, '[data-testid=studio-code]', 'k');
+  await page.select('[data-testid=studio-emirate]', 'fujairah');
+  await page.click('[data-testid=studio-style-midnight]');
+  await sleep(200);
+  const st = await page.evaluate(() => ({ digits: document.querySelector('.studio-plate .digits').textContent, code: document.querySelector('.studio-plate .code').textContent, cls: document.querySelector('.studio-plate').className, trait: [...document.querySelectorAll('[data-trait]')].map((e) => e.dataset.trait).join() }));
+  check('studio live preview updates (number, code, style)', st.digits === '1234' && st.code === 'K' && st.cls.includes('pv-midnight'), JSON.stringify(st));
+  check('studio identity: sequential', st.trait === 'sequential', st.trait);
+  check('studio state in shareable URL', /e=fujairah/.test(page.url()) && /n=1234/.test(page.url()) && /s=midnight/.test(page.url()));
+  check('studio shows "not an official plate" disclaimer', (await text(page, '[data-testid=studio-disclaimer]')).includes('not an official plate'));
+  const dl = join(process.cwd(), '.e2e/downloads');
+  rmSync(dl, { recursive: true, force: true }); mkdirSync(dl, { recursive: true });
+  const cdp = await page.createCDPSession();
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl, browserContextId: page.browserContext().id, eventsEnabled: true });
+  await page.click('[data-testid=studio-download]');
+  await page.waitForFunction(() => document.querySelector('.toast')?.textContent.includes('downloaded'), { timeout: 4000 }).catch(() => {});
+  await sleep(800);
+  const files = readdirSync(dl).filter((f) => f.endsWith('.png'));
+  const size = files[0] ? statSync(join(dl, files[0])).size : 0;
+  check('studio PNG download saves a real image file', files.length === 1 && size > 20000, `${files.join()} ${size} bytes`);
+  const wa = await page.$eval('[data-testid=studio-wa]', (a) => decodeURIComponent(a.href));
+  check('studio WhatsApp share has design link', wa.includes('studio?e=fujairah') && wa.startsWith('https://wa.me/?text='));
+  await retype(page, '[data-testid=studio-number]', '12');
+  await page.$eval('[data-testid=studio-number]', (e) => { e.focus(); e.select(); });
+  await page.keyboard.press('Backspace');
+  await sleep(150);
+  check('studio: empty number shows error and disables download', await page.$eval('[data-testid=studio-download]', (b) => b.disabled) && !!(await page.$('#st-num-err')));
+  await page.close();
+}
+
+// 15. Listing trust, report, share card
+{
+  const page = await newPage('desktop');
+  await go(page, '/numbers/pc-001?lang=en');
+  check('shows Pending verification, never Verified', !!(await page.$('[data-testid=pending-verification]')) && !(await page.$('[data-testid=verified-badge]')));
+  const av = await page.$eval('[data-testid=availability-btn]', (a) => decodeURIComponent(a.href));
+  check('ask-availability WhatsApp message includes plate & ref', av.includes('A 7777') && av.includes('PC-001'));
+  check('number identity shown', (await page.$$eval('[data-testid=identity] [data-trait]', (e) => e.map((x) => x.dataset.trait))).join() === 'repeated');
+  await page.waitForSelector('[data-testid=share-img]', { timeout: 4000 }).catch(() => {});
+  check('share card image rendered (1080×1350)', await page.$eval('[data-testid=share-img]', (i) => i.naturalWidth === 1080 && i.naturalHeight === 1350).catch(() => false));
+  const sw = await page.$eval('[data-testid=share-wa]', (a) => decodeURIComponent(a.href));
+  check('share card WhatsApp text has plate, price & link', sw.includes('A 7777') && sw.includes('AED 48,000') && sw.includes('/numbers/pc-001'));
+  await page.click('[data-testid=share-download]');
+  await page.waitForFunction(() => document.querySelector('.toast')?.textContent.includes('downloaded'), { timeout: 4000 }).catch(() => {});
+  check('share card image download works', !!(await page.$('.toast')));
+  await page.click('[data-testid=report-btn]');
+  await sleep(200);
+  await page.click('[data-testid=report-submit]');
+  await sleep(100);
+  check('report requires a reason', (await page.$$('[data-testid=report-dialog] .error')).length === 1);
+  await page.click('input[name=report-reason][value=price]');
+  await page.click('[data-testid=report-submit]');
+  await page.waitForSelector('[data-testid=report-success]', { timeout: 2000 }).catch(() => {});
+  check('report saved locally with honest message', (await page.$('[data-testid=report-success]')) && (await text(page, '[data-testid=report-success]')).includes('not been sent'));
+  await go(page, '/numbers/pc-023?lang=en');
+  check('pending-review listing is not reachable', !!(await page.$('[data-testid=not-found]')));
+  await page.close();
+}
+
 // 8. Crawl every internal link from every page
 {
   const page = await newPage('desktop');
   const seen = new Set();
   const bad = [];
-  for (const r of ROUTES.slice(0, 9)) {
+  for (const r of ROUTES.slice(0, -1)) {
     await go(page, r);
     const links = await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute('href')));
     links.forEach((l) => seen.add(l));
@@ -248,7 +430,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   const html = await (await fetch(BASE + '/numbers/pc-003/')).text();
   check('pre-rendered page has its own title/description/OG', html.includes('<title>S 888 · الشارقة') && html.includes('og:title') && html.includes('rel="canonical"'));
   const sm = await (await fetch(BASE + '/sitemap.xml')).text();
-  check('sitemap lists 27 URLs', (sm.match(/<url>/g) || []).length === 27);
+  check('sitemap lists 35 URLs (no pending listing)', (sm.match(/<url>/g) || []).length === 35 && !sm.includes('pc-023'));
   const robots = await (await fetch(BASE + '/robots.txt')).text();
   check('robots.txt references sitemap', robots.includes('Sitemap:'));
 }

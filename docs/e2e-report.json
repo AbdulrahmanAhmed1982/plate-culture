@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-17T20:17:22.087Z",
-  "total": 101,
+  "when": "2026-12-18T14:54:53.414Z",
+  "total": 179,
   "failed": 0,
   "results": [
     {
@@ -11,7 +11,7 @@
     {
       "name": "render mobile ar /numbers",
       "ok": true,
-      "detail": "كتالوج الأرقام | PLATE CULTURE"
+      "detail": "استكشف الأرقام | PLATE CULTURE"
     },
     {
       "name": "render mobile ar /numbers/pc-001",
@@ -22,6 +22,26 @@
       "name": "render mobile ar /numbers/pc-019",
       "ok": true,
       "detail": "N 5000 · رأس الخيمة | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /wanted",
+      "ok": true,
+      "detail": "الأرقام المطلوبة | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /wanted/new",
+      "ok": true,
+      "detail": "أرسل طلب رقم | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /matching",
+      "ok": true,
+      "detail": "المطابقة الذكية | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /studio",
+      "ok": true,
+      "detail": "استوديو اللوحات | PLATE CULTURE"
     },
     {
       "name": "render mobile ar /list-your-number",
@@ -46,7 +66,17 @@
     {
       "name": "render mobile ar /legal",
       "ok": true,
-      "detail": "إخلاء المسؤولية والخصوصية | PLATE CULTURE"
+      "detail": "إخلاء المسؤولية | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /privacy",
+      "ok": true,
+      "detail": "سياسة الخصوصية | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /terms",
+      "ok": true,
+      "detail": "الشروط والأحكام | PLATE CULTURE"
     },
     {
       "name": "render mobile ar /demo/submissions",
@@ -61,7 +91,7 @@
     {
       "name": "render mobile en /numbers",
       "ok": true,
-      "detail": "Numbers Catalogue | PLATE CULTURE"
+      "detail": "Explore Plates | PLATE CULTURE"
     },
     {
       "name": "render mobile en /numbers/pc-001",
@@ -72,6 +102,26 @@
       "name": "render mobile en /numbers/pc-019",
       "ok": true,
       "detail": "N 5000 · Ras Al Khaimah | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /wanted",
+      "ok": true,
+      "detail": "Wanted Numbers | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /wanted/new",
+      "ok": true,
+      "detail": "Submit a Wanted Request | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /matching",
+      "ok": true,
+      "detail": "Smart Matching | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /studio",
+      "ok": true,
+      "detail": "Plate Studio | PLATE CULTURE"
     },
     {
       "name": "render mobile en /list-your-number",
@@ -96,7 +146,17 @@
     {
       "name": "render mobile en /legal",
       "ok": true,
-      "detail": "Disclaimer & Privacy | PLATE CULTURE"
+      "detail": "Disclaimer | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /privacy",
+      "ok": true,
+      "detail": "Privacy Policy | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /terms",
+      "ok": true,
+      "detail": "Terms & Conditions | PLATE CULTURE"
     },
     {
       "name": "render mobile en /demo/submissions",
@@ -111,7 +171,7 @@
     {
       "name": "render tablet ar /numbers",
       "ok": true,
-      "detail": "كتالوج الأرقام | PLATE CULTURE"
+      "detail": "استكشف الأرقام | PLATE CULTURE"
     },
     {
       "name": "render tablet ar /numbers/pc-001",
@@ -122,6 +182,26 @@
       "name": "render tablet ar /numbers/pc-019",
       "ok": true,
       "detail": "N 5000 · رأس الخيمة | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /wanted",
+      "ok": true,
+      "detail": "الأرقام المطلوبة | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /wanted/new",
+      "ok": true,
+      "detail": "أرسل طلب رقم | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /matching",
+      "ok": true,
+      "detail": "المطابقة الذكية | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /studio",
+      "ok": true,
+      "detail": "استوديو اللوحات | PLATE CULTURE"
     },
     {
       "name": "render tablet ar /list-your-number",
@@ -146,7 +226,17 @@
     {
       "name": "render tablet ar /legal",
       "ok": true,
-      "detail": "إخلاء المسؤولية والخصوصية | PLATE CULTURE"
+      "detail": "إخلاء المسؤولية | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /privacy",
+      "ok": true,
+      "detail": "سياسة الخصوصية | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /terms",
+      "ok": true,
+      "detail": "الشروط والأحكام | PLATE CULTURE"
     },
     {
       "name": "render tablet ar /demo/submissions",
@@ -161,7 +251,7 @@
     {
       "name": "render tablet en /numbers",
       "ok": true,
-      "detail": "Numbers Catalogue | PLATE CULTURE"
+      "detail": "Explore Plates | PLATE CULTURE"
     },
     {
       "name": "render tablet en /numbers/pc-001",
@@ -172,6 +262,26 @@
       "name": "render tablet en /numbers/pc-019",
       "ok": true,
       "detail": "N 5000 · Ras Al Khaimah | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /wanted",
+      "ok": true,
+      "detail": "Wanted Numbers | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /wanted/new",
+      "ok": true,
+      "detail": "Submit a Wanted Request | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /matching",
+      "ok": true,
+      "detail": "Smart Matching | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /studio",
+      "ok": true,
+      "detail": "Plate Studio | PLATE CULTURE"
     },
     {
       "name": "render tablet en /list-your-number",
@@ -196,7 +306,17 @@
     {
       "name": "render tablet en /legal",
       "ok": true,
-      "detail": "Disclaimer & Privacy | PLATE CULTURE"
+      "detail": "Disclaimer | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /privacy",
+      "ok": true,
+      "detail": "Privacy Policy | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /terms",
+      "ok": true,
+      "detail": "Terms & Conditions | PLATE CULTURE"
     },
     {
       "name": "render tablet en /demo/submissions",
@@ -211,7 +331,7 @@
     {
       "name": "render desktop ar /numbers",
       "ok": true,
-      "detail": "كتالوج الأرقام | PLATE CULTURE"
+      "detail": "استكشف الأرقام | PLATE CULTURE"
     },
     {
       "name": "render desktop ar /numbers/pc-001",
@@ -222,6 +342,26 @@
       "name": "render desktop ar /numbers/pc-019",
       "ok": true,
       "detail": "N 5000 · رأس الخيمة | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /wanted",
+      "ok": true,
+      "detail": "الأرقام المطلوبة | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /wanted/new",
+      "ok": true,
+      "detail": "أرسل طلب رقم | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /matching",
+      "ok": true,
+      "detail": "المطابقة الذكية | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /studio",
+      "ok": true,
+      "detail": "استوديو اللوحات | PLATE CULTURE"
     },
     {
       "name": "render desktop ar /list-your-number",
@@ -246,7 +386,17 @@
     {
       "name": "render desktop ar /legal",
       "ok": true,
-      "detail": "إخلاء المسؤولية والخصوصية | PLATE CULTURE"
+      "detail": "إخلاء المسؤولية | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /privacy",
+      "ok": true,
+      "detail": "سياسة الخصوصية | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /terms",
+      "ok": true,
+      "detail": "الشروط والأحكام | PLATE CULTURE"
     },
     {
       "name": "render desktop ar /demo/submissions",
@@ -261,7 +411,7 @@
     {
       "name": "render desktop en /numbers",
       "ok": true,
-      "detail": "Numbers Catalogue | PLATE CULTURE"
+      "detail": "Explore Plates | PLATE CULTURE"
     },
     {
       "name": "render desktop en /numbers/pc-001",
@@ -272,6 +422,26 @@
       "name": "render desktop en /numbers/pc-019",
       "ok": true,
       "detail": "N 5000 · Ras Al Khaimah | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /wanted",
+      "ok": true,
+      "detail": "Wanted Numbers | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /wanted/new",
+      "ok": true,
+      "detail": "Submit a Wanted Request | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /matching",
+      "ok": true,
+      "detail": "Smart Matching | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /studio",
+      "ok": true,
+      "detail": "Plate Studio | PLATE CULTURE"
     },
     {
       "name": "render desktop en /list-your-number",
@@ -296,7 +466,17 @@
     {
       "name": "render desktop en /legal",
       "ok": true,
-      "detail": "Disclaimer & Privacy | PLATE CULTURE"
+      "detail": "Disclaimer | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /privacy",
+      "ok": true,
+      "detail": "Privacy Policy | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /terms",
+      "ok": true,
+      "detail": "Terms & Conditions | PLATE CULTURE"
     },
     {
       "name": "render desktop en /demo/submissions",
@@ -329,7 +509,7 @@
       "detail": ""
     },
     {
-      "name": "catalogue lists 20 numbers",
+      "name": "catalogue lists 22 public numbers (pending-review hidden)",
       "ok": true,
       "detail": ""
     },
@@ -404,7 +584,7 @@
       "detail": ""
     },
     {
-      "name": "mobile: Sharjah filter applied → 3",
+      "name": "mobile: Sharjah filter applied → 4",
       "ok": true,
       "detail": ""
     },
@@ -451,7 +631,7 @@
     {
       "name": "empty submit shows errors & summary",
       "ok": true,
-      "detail": "9 invalid fields"
+      "detail": "10 invalid fields"
     },
     {
       "name": "email required when preferred contact is email",
@@ -471,7 +651,7 @@
     {
       "name": "submission saved to local storage with all fields",
       "ok": true,
-      "detail": "{\"fullName\":\"Demo Tester\",\"mobile\":\"+971 50 123 4567\",\"whatsapp\":\"+971 50 123 4567\",\"plateCode\":\"B\",\"plateNumber\":\"12345\",\"emirate\":\"sharjah\",\"category\":\"pattern\",\"expectedPrice\":15000,\"negotiable\":true,\"additionalDetails\":\"\",\"preferredContact\":\"email\",\"email\":\"tester@example.com\",\"confirmedAuthority\":true,\"consentToContact\":true}"
+      "detail": "{\"fullName\":\"Demo Tester\",\"mobile\":\"+971 50 123 4567\",\"whatsapp\":\"+971 50 123 4567\",\"plateCode\":\"B\",\"plateNumber\":\"12345\",\"emirate\":\"sharjah\",\"category\":\"pattern\",\"expectedPrice\":15000,\"negotiable\":true,\"additionalDetails\":\"\",\"preferredContact\":\"email\",\"email\":\"tester@example.com\",\"confirmedAuthority\":true,\"consentToContact\":true,\"consentToPublishAfterReview\":true,\"status\":\"pending-review\"}"
     },
     {
       "name": "submission retrievable on /demo/submissions",
@@ -489,7 +669,217 @@
       "detail": ""
     },
     {
-      "name": "all 42 internal links resolve",
+      "name": "wildcard search 77?? → A 7777 only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shape chip ABAB → 2 (2020, 5050)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trait Palindrome → 3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trait Sequential → 1 (1234)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "plate code filter A → 2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "invalid pattern shows an error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pattern + emirate from URL → 1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clear all resets to 22",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wanted board shows 8 sample requests + sample notice",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wanted filter Dubai (incl. \"any emirate\") → 5",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "wanted filter budget ≤25K within Dubai → 2",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "contact goes via PLATE CULTURE with request ref (no requester contact)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offer dialog opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offer requires consent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offer saved locally with honest message",
+      "ok": true,
+      "detail": "Offer saved on this device only (test version). It has not b"
+    },
+    {
+      "name": "offer stored (kind offer, listing PC-001 for WR-001)",
+      "ok": true,
+      "detail": "{\"requestRef\":\"WR-001\",\"listingRef\":\"PC-001\",\"consent\":true}"
+    },
+    {
+      "name": "request: empty submit shows errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "request: budget order validated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "request: live preview counts matches",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "request saved locally, pending review, not sent",
+      "ok": true,
+      "detail": "Request savedYour request was saved on this device only, with the status “pendin"
+    },
+    {
+      "name": "own request appears on this device only, marked pending",
+      "ok": true,
+      "detail": "REQ-MXT3YM5F-SL0R"
+    },
+    {
+      "name": "own request matched to A 7777",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "default request WR-001 → PC-001 with reasons",
+      "ok": true,
+      "detail": "emirate,pattern,budget"
+    },
+    {
+      "name": "matching shows demo disclaimer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "listing M 77 matches wanted requests (wr-004 two digits)",
+      "ok": true,
+      "detail": "wr-004"
+    },
+    {
+      "name": "listing tab reflected in URL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "studio live preview updates (number, code, style)",
+      "ok": true,
+      "detail": "{\"digits\":\"1234\",\"code\":\"K\",\"cls\":\"plate len-4 pv-midnight studio-plate\",\"trait\":\"sequential\"}"
+    },
+    {
+      "name": "studio identity: sequential",
+      "ok": true,
+      "detail": "sequential"
+    },
+    {
+      "name": "studio state in shareable URL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "studio shows \"not an official plate\" disclaimer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "studio PNG download saves a real image file",
+      "ok": true,
+      "detail": "plate-studio-fujairah-K1234.png 1122472 bytes"
+    },
+    {
+      "name": "studio WhatsApp share has design link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "studio: empty number shows error and disables download",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shows Pending verification, never Verified",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ask-availability WhatsApp message includes plate & ref",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "number identity shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "share card image rendered (1080×1350)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "share card WhatsApp text has plate, price & link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "share card image download works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "report requires a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "report saved locally with honest message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pending-review listing is not reachable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all 67 internal links resolve",
       "ok": true,
       "detail": ""
     },
@@ -499,7 +889,7 @@
       "detail": ""
     },
     {
-      "name": "sitemap lists 27 URLs",
+      "name": "sitemap lists 35 URLs (no pending listing)",
       "ok": true,
       "detail": ""
     },

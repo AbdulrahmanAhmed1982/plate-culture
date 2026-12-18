@@ -1,6 +1,6 @@
 # ربط النماذج | Connecting the forms
 
-النموذجان (اعرض رقمك، تواصل معنا) يستدعيان فقط `submit()` في `src/services/submissions.ts`.
+كل النماذج تستدعي فقط `submit()` في `src/services/submissions.ts`. الأنواع (`kind`): `listing` (اعرض رقمك)، `wanted` (طلب رقم)، `offer` (عرض رقم على طلب)، `report` (بلاغ عن إعلان)، `contact` (تواصل).
 
 ## الوضع الحالي (اختبار)
 - لا يوجد خادم. تُحفظ الطلبات في `localStorage` لمتصفح الزائر تحت المفتاح `pc.submissions.v1`.
@@ -19,7 +19,7 @@ VITE_SUBMISSIONS_ENDPOINT=https://your-endpoint.example/submit
 ```json
 {
   "id": "LST-M5X2K9-AB12",
-  "kind": "listing",            // أو "contact"
+  "kind": "listing",            // أو "wanted" | "offer" | "report" | "contact"
   "createdAt": "2026-12-17T18:00:00.000Z",
   "lang": "ar",
   "delivery": "local-only",
@@ -35,7 +35,7 @@ VITE_SUBMISSIONS_ENDPOINT=https://your-endpoint.example/submit
 خيارات مجانية مناسبة (تحقق من شروط الخطة المجانية وقت التنفيذ):
 - **Google Apps Script + Google Sheets** (Web App يستقبل POST ويضيف صفاً).
 - **Cloudflare Workers / Pages Functions** مع D1 أو إرسال بريد.
-- **Supabase** (جدول + Edge Function).
+- Supabase / Firebase — **لا تُضاف إلا بموافقة صريحة من المالك** (قرار المشروع: ميزانية صفر وبدون Backend مدفوع).
 - Webhook مباشر لأي CRM يدعم استقبال JSON.
 
 > ملاحظة CORS: يجب أن يسمح الخادم بطلبات `POST` من نطاق الموقع ويقبل `Content-Type: application/json`.
@@ -43,3 +43,15 @@ VITE_SUBMISSIONS_ENDPOINT=https://your-endpoint.example/submit
 ## الخصوصية
 - لا يطلب النموذج الهوية أو مستندات المرور.
 - خزّن الطلبات في مكان محمي فقط، وحدّد مدة الاحتفاظ، وأتح للمستخدم طلب الحذف (وفق قانون حماية البيانات الشخصية الإماراتي).
+
+## ما يحتاجه Backend حقيقي لاحقاً (المرحلة القادمة)
+
+1. **قاعدة بيانات** للإعلانات والطلبات والعروض والبلاغات بدل الملفات الثابتة و`localStorage`.
+2. **لوحة إدارة** لمراجعة الإعلانات والطلبات (`pending-review` → نشر/رفض)، وتحديث الحالة وتاريخ التحديث، ومعالجة البلاغات.
+3. **مصادقة** للمالكين وأصحاب الطلبات لتعديل/حذف ما أرسلوه.
+4. **تواصل وسيط**: تمرير عروض المالكين إلى أصحاب الطلبات دون كشف أرقامهم إلا بموافقة الطرفين.
+5. **تحقق حقيقي من الملكية** عبر الإجراءات الرسمية قبل ضبط `verified: true`.
+6. **إشعارات** (بريد/واتساب) عند وجود مطابقة جديدة — مع موافقة المستخدم.
+7. سياسة احتفاظ وحذف بيانات وفق قانون حماية البيانات الشخصية الإماراتي، ومراجعة قانونية لكل إمارة.
+
+طلبات الزائر في `/wanted` تُقرأ حالياً من `src/services/wantedLocal.ts` (`pc.wanted.v1`). عند وجود API، تُستبدل `WANTED` في `src/data/catalog.ts` بالطلبات المعتمدة من الخادم.

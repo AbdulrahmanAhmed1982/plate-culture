@@ -20,7 +20,9 @@ const abs = (p) => `${SITE_URL}${BASE.replace(/\/$/, '')}${p}`;
 
 const { default: ar } = await import('../src/i18n/ar.ts');
 const { default: en } = await import('../src/i18n/en.ts');
-const { numbers } = JSON.parse(readFileSync(join(root, 'src/data/numbers.json'), 'utf8'));
+const { numbers: allNumbers } = JSON.parse(readFileSync(join(root, 'src/data/numbers.json'), 'utf8'));
+// Never pre-render (or list in the sitemap) listings that are pending review or lack owner consent.
+const numbers = allNumbers.filter((n) => n.status !== 'pending-review' && n.ownerConsent);
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `{${k}}`);
@@ -29,11 +31,17 @@ const price = (n) => `${new Intl.NumberFormat('en-US').format(n)} درهم`;
 const pages = [
   { path: '/', m: ar.meta.home, priority: '1.0' },
   { path: '/numbers', m: ar.meta.numbers, priority: '0.9' },
+  { path: '/wanted', m: ar.meta.wanted, priority: '0.8' },
+  { path: '/wanted/new', m: ar.meta.wantedNew, priority: '0.6' },
+  { path: '/matching', m: ar.meta.matching, priority: '0.7' },
+  { path: '/studio', m: ar.meta.studio, priority: '0.7' },
   { path: '/list-your-number', m: ar.meta.list, priority: '0.7' },
   { path: '/how-it-works', m: ar.meta.how, priority: '0.6' },
   { path: '/about', m: ar.meta.about, priority: '0.5' },
   { path: '/contact', m: ar.meta.contact, priority: '0.6' },
   { path: '/legal', m: ar.meta.legal, priority: '0.3' },
+  { path: '/privacy', m: ar.meta.privacy, priority: '0.3' },
+  { path: '/terms', m: ar.meta.terms, priority: '0.3' },
   ...numbers.map((n) => {
     const plate = `${n.code} ${n.number}`;
     return {

@@ -6,12 +6,12 @@ export type CategoryId =
   | 'repeated' | 'short' | 'pattern' | 'classic' | 'personal' | 'smart-deal';
 
 /**
- * available     – owner consent recorded & listing details reviewed (demo)
- * under-review  – listing is being verified; enquiries welcome but not confirmed
- * reserved      – an enquiry is in progress
- * sold          – no longer available (kept for reference)
+ * available          – owner consent recorded, listing published
+ * under-negotiation  – an enquiry/offer is in progress
+ * sold               – no longer available (kept for reference)
+ * pending-review     – submitted but NOT yet approved → never shown publicly
  */
-export type ListingStatus = 'available' | 'under-review' | 'reserved' | 'sold';
+export type ListingStatus = 'available' | 'under-negotiation' | 'sold' | 'pending-review';
 
 export interface PlateNumber {
   id: string;            // url slug, e.g. "pc-001"
@@ -23,7 +23,26 @@ export interface PlateNumber {
   negotiable: boolean;
   status: ListingStatus;
   featured: boolean;
+  verified: boolean;     // true ONLY after a real ownership/authorisation check
+  ownerConsent: boolean; // owner agreed to publication
   addedAt: string;       // ISO date
   updatedAt: string;     // ISO date
   description: { en: string; ar: string };
+}
+
+/** Buyer request ("Wanted Number"). Contact details are never stored in public data. */
+export interface WantedRequest {
+  id: string;                       // "wr-001"
+  displayName: { en: string; ar: string };
+  emirate: EmirateId | 'any';
+  code: string;                     // "" = any code
+  pattern: string;                  // digits, ? = any digit, letters = shape (e.g. AABB). "" = any
+  budgetMin: number | null;
+  budgetMax: number | null;
+  description: { en: string; ar: string };
+  preferredContact: 'whatsapp' | 'call' | 'email';
+  createdAt: string;
+  status: 'open' | 'fulfilled' | 'pending-review';
+  sample?: boolean;                 // demo record
+  local?: boolean;                  // created in this browser (not published)
 }

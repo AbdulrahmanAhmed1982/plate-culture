@@ -14,3 +14,7 @@ export function whatsappLink(text: string): string {
 }
 
 export const whatsappConfigured = () => SITE.whatsappNumber.replace(/\D/g, '').length >= 8;
+
+/** Share link that lets the visitor pick ANY chat (never the project number). */
+export const whatsappShareLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+

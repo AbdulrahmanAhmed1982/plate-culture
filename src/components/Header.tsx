@@ -7,8 +7,19 @@ import WhatsAppButton from './WhatsAppButton';
 import { generalMessage } from '../utils/whatsapp';
 
 export const NAV = [
-  { to: '/', key: 'home' },
   { to: '/numbers', key: 'numbers' },
+  { to: '/wanted', key: 'wanted' },
+  { to: '/matching', key: 'matching' },
+  { to: '/studio', key: 'studio' },
+  { to: '/how-it-works', key: 'how' },
+  { to: '/contact', key: 'contact' },
+] as const;
+
+const DRAWER = [
+  { to: '/', key: 'home' },
+  ...NAV.slice(0, 4),
+  { to: '/wanted/new', key: 'wantedNew' },
+  { to: '/list-your-number', key: 'list' },
   { to: '/how-it-works', key: 'how' },
   { to: '/about', key: 'about' },
   { to: '/contact', key: 'contact' },
@@ -43,7 +54,7 @@ export default function Header() {
         <Logo label={`PLATE CULTURE — ${t.nav.home}`} />
         <nav className="main-nav" aria-label={t.nav.primary}>
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'}>{t.nav[n.key]}</NavLink>
+            <NavLink key={n.to} to={n.to} end={n.to === '/wanted'}>{t.nav[n.key]}</NavLink>
           ))}
         </nav>
         <div className="header-actions">
@@ -64,8 +75,8 @@ export default function Header() {
           </button>
         </div>
         <nav aria-label={t.nav.primary}>
-          {[...NAV, { to: '/list-your-number', key: 'list' as const }].map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} tabIndex={open ? 0 : -1}>
+          {DRAWER.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/' || n.to === '/wanted'} tabIndex={open ? 0 : -1}>
               {t.nav[n.key]}<Icon name="chevron" className="flip-rtl" />
             </NavLink>
           ))}

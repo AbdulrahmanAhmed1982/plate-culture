@@ -7,10 +7,12 @@ import {
   activeFilterCount, applyFilters, EMPTY_FILTERS, filtersFromParams, filtersToParams, type Filters, type SortKey,
 } from '../utils/filters';
 import { whatsappLink } from '../utils/whatsapp';
+import { SEARCH_TRAITS, analyze } from '../utils/identity';
+import { normalisePattern, PATTERN_PRESETS } from '../utils/patterns';
 import NumberCard from '../components/NumberCard';
 import Icon from '../components/Icon';
 
-const ALLOWED = { emirates: EMIRATES, categories: CATEGORIES, statuses: STATUSES };
+const ALLOWED = { emirates: EMIRATES, categories: CATEGORIES, statuses: STATUSES, traits: SEARCH_TRAITS };
 const PRICE_PRESETS: [number | null, number | null][] = [[null, 10000], [10000, 30000], [30000, 60000], [60000, null]];
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const fmtK = (n: number) => (n >= 1000 ? `${n / 1000}K` : String(n));
@@ -22,8 +24,13 @@ export default function Numbers() {
   const filters = useMemo(() => filtersFromParams(params, ALLOWED), [params]);
   const [qDraft, setQDraft] = useState(filters.q);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [patDraft, setPatDraft] = useState(filters.pattern);
+  const [codeDraft, setCodeDraft] = useState(filters.code);
 
   useEffect(() => setQDraft(filters.q), [filters.q]);
+  useEffect(() => setPatDraft(filters.pattern), [filters.pattern]);
+  useEffect(() => setCodeDraft(filters.code), [filters.code]);
+  const patInvalid = patDraft.trim() !== '' && !normalisePattern(patDraft);
 
   const update = (patch: Partial<Filters>) =>
     setParams(filtersToParams({ ...filters, ...patch }, params), { replace: true });
@@ -55,10 +62,13 @@ export default function Numbers() {
     ...(filters.minPrice != null ? [{ key: 'min', label: `${t.catalogue.min} ${fmtK(filters.minPrice)}`, remove: () => update({ minPrice: null }) }] : []),
     ...(filters.maxPrice != null ? [{ key: 'max', label: `${t.catalogue.max} ${fmtK(filters.maxPrice)}`, remove: () => update({ maxPrice: null }) }] : []),
     ...(filters.featuredOnly ? [{ key: 'feat', label: t.catalogue.featuredOnly, remove: () => update({ featuredOnly: false }) }] : []),
+    ...(filters.code ? [{ key: 'code', label: `${t.catalogue.code}: ${filters.code}`, remove: () => update({ code: '' }) }] : []),
+    ...(filters.pattern ? [{ key: 'pat', label: `${t.catalogue.pattern}: ${filters.pattern}`, remove: () => update({ pattern: '' }) }] : []),
+    ...filters.traits.map((x) => ({ key: `tr-${x}`, label: t.identity.traits[x].t, remove: () => update({ traits: filters.traits.filter((y) => y !== x) }) })),
     ...(filters.digits != null ? [{ key: 'dig', label: `${t.catalogue.digits}: ${filters.digits >= 5 ? t.catalogue.digits5 : filters.digits}`, remove: () => update({ digits: null }) }] : []),
   ];
 
-  const clearAll = () => { setQDraft(''); setParams(filtersToParams({ ...EMPTY_FILTERS, sort: filters.sort }, params), { replace: true }); };
+  const clearAll = () => { setQDraft(''); setPatDraft(''); setCodeDraft(''); setParams(filtersToParams({ ...EMPTY_FILTERS, sort: filters.sort }, params), { replace: true }); };
 
   const filterPanel = (
     <aside className={`filters${sheetOpen ? ' open' : ''}`} aria-label={t.catalogue.filters} data-testid="filters">
@@ -78,6 +88,40 @@ export default function Numbers() {
               <button key={e} type="button" className="chip" aria-pressed={filters.emirates.includes(e)} onClick={() => update({ emirates: toggle(filters.emirates, e) })} data-filter="emirate" data-value={e}>
                 {t.emirates[e]} <span className="count">{count((n) => n.emirate === e)}</span>
               </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="f-group" role="group" aria-labelledby="f-tr">
+          <span className="label" id="f-tr">{t.catalogue.traits}</span>
+          <div className="chips">
+            {SEARCH_TRAITS.map((x) => (
+              <button key={x} type="button" className="chip" aria-pressed={filters.traits.includes(x)} onClick={() => update({ traits: toggle(filters.traits, x) })} data-filter="trait" data-value={x}>
+                {t.identity.traits[x].t} <span className="count">{count((n) => analyze(n.number).includes(x))}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="f-group" role="group" aria-labelledby="f-pat">
+          <span className="label" id="f-pat">{t.catalogue.pattern}</span>
+          <div className="price-row">
+            <div>
+              <label htmlFor="f-pattern" className="visually-hidden">{t.catalogue.pattern}</label>
+              <input id="f-pattern" className="input ltr-input num" maxLength={5} autoCapitalize="characters" placeholder={t.catalogue.patternPlaceholder} value={patDraft}
+                onChange={(e) => { const v = e.target.value.toUpperCase(); setPatDraft(v); const p = normalisePattern(v); if (p || !v.trim()) update({ pattern: p }); }}
+                aria-invalid={patInvalid || undefined} aria-describedby="f-pattern-help" data-testid="pattern-input" />
+            </div>
+            <div>
+              <label htmlFor="f-code" className="visually-hidden">{t.catalogue.code}</label>
+              <input id="f-code" className="input ltr-input" maxLength={3} autoCapitalize="characters" placeholder={`${t.catalogue.code} · ${t.catalogue.codePlaceholder}`} value={codeDraft}
+                onChange={(e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); setCodeDraft(v); update({ code: v }); }} data-testid="code-input" />
+            </div>
+          </div>
+          {patInvalid ? <p className="error" id="f-pattern-help"><Icon name="alert" />{t.catalogue.patternInvalid}</p> : <p className="hint" id="f-pattern-help">{t.catalogue.patternHelp}</p>}
+          <div className="price-presets" aria-label={t.catalogue.presets}>
+            {PATTERN_PRESETS.map((p) => (
+              <button key={p} type="button" className="chip ltr" aria-pressed={filters.pattern === p} onClick={() => update({ pattern: filters.pattern === p ? '' : p })} data-filter="pattern" data-value={p}>{p}</button>
             ))}
           </div>
         </div>

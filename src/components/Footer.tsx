@@ -40,19 +40,30 @@ export default function Footer() {
           </ul>
         </div>
         <div>
+          <h3>{t.footer.tools}</h3>
+          <ul>
+            <li><Link to="/wanted">{t.nav.wanted}</Link></li>
+            <li><Link to="/wanted/new">{t.nav.wantedNew}</Link></li>
+            <li><Link to="/matching">{t.nav.matching}</Link></li>
+            <li><Link to="/studio">{t.nav.studio}</Link></li>
+            <li><Link to="/list-your-number">{t.nav.list}</Link></li>
+          </ul>
+        </div>
+        <div>
           <h3>{t.footer.company}</h3>
           <ul>
             <li><Link to="/about">{t.nav.about}</Link></li>
             <li><Link to="/how-it-works">{t.nav.how}</Link></li>
-            <li><Link to="/list-your-number">{t.nav.list}</Link></li>
-            <li><Link to="/legal">{t.footer.legal}</Link></li>
+            <li><Link to="/contact">{t.nav.contact}</Link></li>
+            <li><a href={`mailto:${SITE.email}`} className="ltr">{SITE.email}</a></li>
           </ul>
         </div>
         <div>
-          <h3>{t.footer.contact}</h3>
+          <h3>{t.footer.legalHead}</h3>
           <ul>
-            <li><Link to="/contact">{t.nav.contact}</Link></li>
-            <li><a href={`mailto:${SITE.email}`} className="ltr">{SITE.email}</a></li>
+            <li><Link to="/privacy">{t.footer.privacy}</Link></li>
+            <li><Link to="/terms">{t.footer.terms}</Link></li>
+            <li><Link to="/legal">{t.footer.legal}</Link></li>
           </ul>
         </div>
       </div>

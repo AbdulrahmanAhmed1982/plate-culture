@@ -4,7 +4,9 @@ import { SUBMISSIONS } from '../config/site';
  * Submission service. The UI only calls `submit()` and `list()`; swap the adapter
  * (localStorage → API / email service / CRM webhook) without touching any component.
  */
-export type SubmissionKind = 'listing' | 'contact';
+export type SubmissionKind = 'listing' | 'contact' | 'wanted' | 'offer' | 'report';
+
+const PREFIX: Record<SubmissionKind, string> = { listing: 'LST', contact: 'MSG', wanted: 'REQ', offer: 'OFR', report: 'RPT' };
 
 export interface StoredSubmission<T = Record<string, unknown>> {
   id: string;
@@ -25,7 +27,7 @@ function readAll(): StoredSubmission[] {
 function writeAll(items: StoredSubmission[]) { localStorage.setItem(KEY, JSON.stringify(items)); }
 
 const newId = (kind: SubmissionKind) =>
-  `${kind === 'listing' ? 'LST' : 'MSG'}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  `${PREFIX[kind]}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
 export async function submit<T extends Record<string, unknown>>(kind: SubmissionKind, data: T, lang: string): Promise<SubmitResult> {
   const item: StoredSubmission<T> = {

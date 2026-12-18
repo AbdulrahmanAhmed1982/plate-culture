@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
-import { CATEGORIES, EMIRATES, NUMBERS } from '../data/catalog';
+import { CATEGORIES, EMIRATES, NUMBERS, WANTED } from '../data/catalog';
+import { listingsFor } from '../utils/matching';
+import WantedCard from '../components/WantedCard';
 import { sortNumbers } from '../utils/filters';
 import { generalMessage } from '../utils/whatsapp';
 import NumberCard from '../components/NumberCard';
@@ -72,35 +74,21 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FEATURED */}
-      <section className="section">
-        <div className="container">
-          <div className="sec-head">
-            <div>
-              <p className="eyebrow">{t.home.eyebrow.split('·')[0].trim()}</p>
-              <h2 className="sec-title">{t.home.featuredTitle}</h2>
-              <p className="sec-lead">{t.home.featuredLead}</p>
-            </div>
-            <Link to="/numbers?featured=1" className="link-arrow">{t.common.viewAll}<Icon name="arrow" /></Link>
+      {/* SMART SEARCH SHORTCUTS */}
+      <section className="smart-strip" aria-labelledby="smart-h">
+        <div className="container smart-inner">
+          <div>
+            <h2 id="smart-h">{t.home.smartTitle}</h2>
+            <p>{t.home.smartLead}</p>
           </div>
-          <div className="grid-cards scroller" data-testid="featured">
-            {featured.map((n) => <NumberCard key={n.id} n={n} />)}
-          </div>
-        </div>
-      </section>
-
-      {/* RECENT */}
-      <section className="section white">
-        <div className="container">
-          <div className="sec-head">
-            <div>
-              <h2 className="sec-title">{t.home.recentTitle}</h2>
-              <p className="sec-lead">{t.home.recentLead}</p>
-            </div>
-            <Link to="/numbers?sort=newest" className="link-arrow">{t.common.viewAll}<Icon name="arrow" /></Link>
-          </div>
-          <div className="grid-cards scroller" data-testid="recent">
-            {recent.map((n) => <NumberCard key={n.id} n={n} />)}
+          <div className="chips" data-testid="smart-chips">
+            <Link className="chip ltr" to="/numbers?q=77%3F%3F">77??</Link>
+            <Link className="chip ltr" to="/numbers?pattern=AABB">AABB</Link>
+            <Link className="chip ltr" to="/numbers?pattern=ABBA">ABBA</Link>
+            <Link className="chip" to="/numbers?trait=repeated">{t.identity.traits.repeated.t}</Link>
+            <Link className="chip" to="/numbers?trait=palindrome">{t.identity.traits.palindrome.t}</Link>
+            <Link className="chip" to="/numbers?trait=sequential">{t.identity.traits.sequential.t}</Link>
+            <Link className="chip" to="/numbers?trait=short">{t.identity.traits.short.t}</Link>
           </div>
         </div>
       </section>
@@ -129,6 +117,39 @@ export default function Home() {
         </div>
       </section>
 
+      {/* FEATURED */}
+      <section className="section white">
+        <div className="container">
+          <div className="sec-head">
+            <div>
+              <p className="eyebrow">{t.home.eyebrow.split('·')[0].trim()}</p>
+              <h2 className="sec-title">{t.home.featuredTitle}</h2>
+              <p className="sec-lead">{t.home.featuredLead}</p>
+            </div>
+            <Link to="/numbers?featured=1" className="link-arrow">{t.common.viewAll}<Icon name="arrow" /></Link>
+          </div>
+          <div className="grid-cards scroller" data-testid="featured">
+            {featured.map((n) => <NumberCard key={n.id} n={n} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* RECENT */}
+      <section className="section">
+        <div className="container">
+          <div className="sec-head">
+            <div>
+              <h2 className="sec-title">{t.home.recentTitle}</h2>
+              <p className="sec-lead">{t.home.recentLead}</p>
+            </div>
+            <Link to="/numbers?sort=newest" className="link-arrow">{t.common.viewAll}<Icon name="arrow" /></Link>
+          </div>
+          <div className="grid-cards scroller" data-testid="recent">
+            {recent.map((n) => <NumberCard key={n.id} n={n} />)}
+          </div>
+        </div>
+      </section>
+
       {/* STYLES */}
       <section className="section dark">
         <div className="container">
@@ -147,6 +168,26 @@ export default function Home() {
                 <div className="foot"><span>{countLabel(countBy((n) => n.category === c))}</span><Icon name="arrow" className="flip-rtl" /></div>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* WANTED */}
+      <section className="section white">
+        <div className="container">
+          <div className="sec-head">
+            <div>
+              <h2 className="sec-title">{t.home.wantedTitle}</h2>
+              <p className="sec-lead">{t.home.wantedLead}</p>
+            </div>
+            <Link to="/wanted" className="link-arrow">{t.home.wantedCta}<Icon name="arrow" /></Link>
+          </div>
+          <p className="small muted sample-line"><Icon name="info" />{t.wanted.sampleNotice}</p>
+          <div className="wanted-grid three" data-testid="home-wanted">
+            {WANTED.slice(0, 3).map((w) => <WantedCard key={w.id} w={w} matches={listingsFor(w, NUMBERS).length} compact />)}
+          </div>
+          <div className="row-center">
+            <Link to="/wanted/new" className="btn btn-dark">{t.home.ctaRequest}</Link>
           </div>
         </div>
       </section>
@@ -171,6 +212,31 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* PLATE STUDIO + MATCHING */}
+      <section className="section white">
+        <div className="container tools-grid">
+          <div className="studio-promo" data-testid="home-studio">
+            <div className="txt">
+              <p className="eyebrow">{t.studio.eyebrow}</p>
+              <h2 className="sec-title">{t.home.studioTitle}</h2>
+              <p>{t.home.studioLead}</p>
+              <Link to="/studio" className="btn btn-gold">{t.home.studioCta}<Icon name="arrow" className="flip-rtl" /></Link>
+              <p className="small fine">{t.studio.disclaimer}</p>
+            </div>
+            <div className="plates" aria-hidden="true">
+              <Plate code="A" number="2026" emirate="abu-dhabi" variant="midnight" />
+              <Plate code="S" number="777" emirate="sharjah" variant="champagne" />
+            </div>
+          </div>
+          <Link to="/matching" className="match-promo" data-testid="home-matching">
+            <Icon name="layers" className="ic" />
+            <h3>{t.home.matchingTitle}</h3>
+            <p>{t.home.matchingLead}</p>
+            <span className="link-arrow">{t.home.matchingCta}<Icon name="arrow" /></span>
+          </Link>
         </div>
       </section>
 
@@ -204,6 +270,7 @@ export default function Home() {
             </div>
             <div className="ctas">
               <Link to="/list-your-number" className="btn btn-gold btn-lg">{t.common.listYours}</Link>
+              <Link to="/wanted/new" className="btn btn-ghost-light btn-lg" data-testid="cta-request">{t.home.ctaRequest}</Link>
               <WhatsAppButton text={generalMessage()} label={t.home.ctaWhatsapp} className="btn btn-ghost-light btn-lg" />
             </div>
           </div>

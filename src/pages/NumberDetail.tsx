@@ -1,11 +1,19 @@
-import { useEffect } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo, absoluteUrl } from '../hooks/useSeo';
-import { getNumberById, NUMBERS, plateLabel, refOf } from '../data/catalog';
+import { getNumberById, NUMBERS, WANTED, plateLabel, refOf, wantedRef } from '../data/catalog';
+import type { PlateNumber } from '../data/types';
+import { requestsFor } from '../utils/matching';
+import { submit } from '../services/submissions';
+import IdentityPanel from '../components/IdentityPanel';
+import ShareCard from '../components/ShareCard';
+import Modal from '../components/Modal';
+import MatchReasons from '../components/MatchReasons';
+import { budgetText, lookingForText } from '../utils/wanted';
 import { similarTo } from '../utils/filters';
 import { formatDate, formatPrice } from '../utils/format';
-import { enquiryMessage, whatsappConfigured } from '../utils/whatsapp';
+import { enquiryMessage, whatsappConfigured, whatsappLink as whatsappLinkFor } from '../utils/whatsapp';
 import { SITE } from '../config/site';
 import Plate from '../components/Plate';
 import StatusBadge from '../components/StatusBadge';
@@ -39,6 +47,8 @@ function Detail({ id }: { id: string }) {
   const url = absoluteUrl(`/numbers/${n.id}`);
   const sold = n.status === 'sold';
   const msg = enquiryMessage(label);
+  const [reportOpen, setReportOpen] = useState(false);
+  const wantedMatches = requestsFor(n, WANTED).slice(0, 3);
 
   return (
     <>
@@ -65,6 +75,19 @@ function Detail({ id }: { id: string }) {
           )}
           {sold && <div className="notice neutral" role="note"><Icon name="info" /><span>{t.detail.soldNote}</span></div>}
 
+          <section className="panel trust" aria-label={t.trust.pendingVerification} data-testid="trust">
+            <div className="trust-row">
+              {n.verified
+                ? <span className="status available" data-testid="verified-badge">{t.trust.verified}</span>
+                : <span className="status pending-verif" title={t.trust.pendingVerificationHint} data-testid="pending-verification">{t.trust.pendingVerification}</span>}
+              <StatusBadge status={n.status} />
+              <span className="small muted"><Icon name="eye" />{fmt(t.trust.lastUpdated, { date: formatDate(n.updatedAt, lang) })}</span>
+            </div>
+            {!n.verified && <p className="small muted">{t.trust.pendingVerificationHint}</p>}
+            {n.ownerConsent && <p className="small"><Icon name="check" />{t.trust.consent}</p>}
+            <button type="button" className="btn-link" onClick={() => setReportOpen(true)} data-testid="report-btn"><Icon name="alert" />{t.trust.report}</button>
+          </section>
+
           <section className="panel">
             <h2>{t.detail.about}</h2>
             <p className="desc">{n.description[lang]}</p>
@@ -80,6 +103,26 @@ function Detail({ id }: { id: string }) {
               <div><dt>{t.detail.updated}</dt><dd><time dateTime={n.updatedAt}>{formatDate(n.updatedAt, lang)}</time></dd></div>
             </dl>
           </section>
+
+          <IdentityPanel number={n.number} label={label} />
+
+          {wantedMatches.length > 0 && (
+            <section className="panel" aria-labelledby="wm-h" data-testid="detail-wanted">
+              <h2 id="wm-h">{t.wanted.title}</h2>
+              <p className="small muted">{t.matching.notice}</p>
+              <ul className="mini-wanted">
+                {wantedMatches.map(({ w, m }) => (
+                  <li key={w.id}>
+                    <div><b className="ltr">{wantedRef(w)}</b> · <span className="ltr">{lookingForText(w, t)}</span> · <span className="num">{budgetText(w, t, lang)}</span></div>
+                    <MatchReasons reasons={m.reasons} />
+                  </li>
+                ))}
+              </ul>
+              <Link to={`/matching?listing=${n.id}`} className="link-arrow">{t.home.matchingCta}<Icon name="arrow" /></Link>
+            </section>
+          )}
+
+          <ShareCard n={n} url={url} />
 
           <section className="notice neutral" aria-labelledby="before">
             <Icon name="shield" />
@@ -98,6 +141,11 @@ function Detail({ id }: { id: string }) {
           </div>
           <div className="actions">
             {!sold && <WhatsAppButton text={msg} label={t.common.enquire} className="btn btn-wa btn-lg btn-block" />}
+            {!sold && (
+              <a className="btn btn-outline btn-block" href={whatsappLinkFor(fmt(t.trust.availabilityMsg, { plate: label, ref: refOf(n) }))} target="_blank" rel="noopener noreferrer" data-testid="availability-btn">
+                <Icon name="check" />{t.trust.askAvailability}
+              </a>
+            )}
             <div className="row2">
               <ShareButton title={fmt(t.detail.shareTitle, { plate: label })} url={url} className="btn btn-outline" />
               <Link to="/numbers" className="btn btn-outline">{t.nav.numbers}</Link>
@@ -119,10 +167,61 @@ function Detail({ id }: { id: string }) {
         </section>
       )}
 
+      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title={fmt(t.trust.reportTitle, { ref: refOf(n) })} testId="report-dialog">
+        <ReportForm n={n} onClose={() => setReportOpen(false)} />
+      </Modal>
+
       <div className="mobile-bar">
         <div className="p"><b className="num">{price}</b><span>{label} · {t.emirates[n.emirate]}</span></div>
         {!sold ? <WhatsAppButton text={msg} label={t.common.enquire} className="btn btn-wa" /> : <StatusBadge status={n.status} />}
       </div>
     </>
+  );
+}
+
+function ReportForm({ n, onClose }: { n: PlateNumber; onClose: () => void }) {
+  const { t, lang } = useI18n();
+  const [reason, setReason] = useState('');
+  const [details, setDetails] = useState('');
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState('');
+  const reasons = Object.keys(t.trust.reportReasons) as (keyof typeof t.trust.reportReasons)[];
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!reason) { setErr(t.trust.reasonRequired); return; }
+    const res = await submit('report', { listingRef: refOf(n), reason, details: details.trim() }, lang);
+    if (res.ok) setDone(res.id);
+  }
+
+  if (done) {
+    return (
+      <div className="success compact" role="status" data-testid="report-success">
+        <div className="tick"><Icon name="check" /></div>
+        <p>{t.trust.reportDone}</p>
+        <div><div className="hint">{t.trust.reportRef}</div><div className="refbox">{done}</div></div>
+        <button type="button" className="btn btn-dark" onClick={onClose}>{t.trust.close}</button>
+      </div>
+    );
+  }
+  return (
+    <form noValidate onSubmit={onSubmit} className="modal-form" data-testid="report-form">
+      <p className="small muted">{t.trust.reportLead}</p>
+      <fieldset className="radio-list" aria-invalid={err ? true : undefined}>
+        <legend className="label">{t.trust.reportReason}</legend>
+        {reasons.map((r) => (
+          <label key={r} className="check"><input type="radio" name="report-reason" value={r} checked={reason === r} onChange={() => { setReason(r); setErr(''); }} /><span>{t.trust.reportReasons[r]}</span></label>
+        ))}
+      </fieldset>
+      {err && <p className="error" role="alert"><Icon name="alert" />{err}</p>}
+      <div className="field">
+        <label htmlFor="report-details">{t.trust.reportDetails}</label>
+        <textarea id="report-details" className="textarea" maxLength={600} value={details} onChange={(e) => setDetails(e.target.value)} />
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="btn btn-outline" onClick={onClose}>{t.trust.cancel}</button>
+        <button type="submit" className="btn btn-dark" data-testid="report-submit">{t.trust.reportSubmit}</button>
+      </div>
+    </form>
   );
 }

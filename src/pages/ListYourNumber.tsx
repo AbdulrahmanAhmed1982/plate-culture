@@ -15,11 +15,11 @@ interface Form {
   fullName: string; mobile: string; whatsapp: string; sameAsMobile: boolean;
   plateCode: string; plateNumber: string; emirate: EmirateId | ''; category: CategoryId | '';
   price: string; negotiable: 'yes' | 'no' | ''; details: string; contactMethod: Method | ''; email: string;
-  authority: boolean; consent: boolean;
+  authority: boolean; consent: boolean; terms: boolean;
 }
 const EMPTY: Form = {
   fullName: '', mobile: '', whatsapp: '', sameAsMobile: true, plateCode: '', plateNumber: '', emirate: '', category: '',
-  price: '', negotiable: '', details: '', contactMethod: '', email: '', authority: false, consent: false,
+  price: '', negotiable: '', details: '', contactMethod: '', email: '', authority: false, consent: false, terms: false,
 };
 type Errors = Partial<Record<keyof Form, string>>;
 
@@ -51,6 +51,7 @@ export default function ListYourNumber() {
     else if (v.email.trim() && !isEmail(v.email)) e.email = E.email;
     if (!v.authority) e.authority = E.authority;
     if (!v.consent) e.consent = E.consent;
+    if (!v.terms) e.terms = E.terms;
     return e;
   }
 
@@ -78,7 +79,7 @@ export default function ListYourNumber() {
       fullName: f.fullName.trim(), mobile: f.mobile.trim(), whatsapp: f.sameAsMobile ? f.mobile.trim() : f.whatsapp.trim(),
       plateCode: f.plateCode.trim().toUpperCase(), plateNumber: f.plateNumber.trim(), emirate: f.emirate, category: f.category,
       expectedPrice: Number(f.price.replace(/,/g, '')), negotiable: f.negotiable === 'yes', additionalDetails: f.details.trim(),
-      preferredContact: f.contactMethod, email: f.email.trim(), confirmedAuthority: f.authority, consentToContact: f.consent,
+      preferredContact: f.contactMethod, email: f.email.trim(), confirmedAuthority: f.authority, consentToContact: f.consent, consentToPublishAfterReview: f.terms, status: 'pending-review',
     };
     const res = await submit('listing', payload, lang);
     setBusy(false);
@@ -106,6 +107,7 @@ export default function ListYourNumber() {
               <div className="tick"><Icon name="check" /></div>
               <h2>{t.list.successTitle}</h2>
               <p>{done.delivery === 'sent' ? t.list.successSent : t.list.successLocal}</p>
+              <span className="status pending-review" data-testid="list-pending">{t.list.pendingNote}</span>
               <div>
                 <div className="hint" style={{ marginBottom: '.35rem' }}>{t.list.successRef}</div>
                 <div className="refbox" data-testid="list-ref">{done.id}</div>
@@ -217,9 +219,14 @@ export default function ListYourNumber() {
                 {errors.authority && <p className="error"><Icon name="alert" />{errors.authority}</p>}
                 <label className="check">
                   <input type="checkbox" checked={f.consent} onChange={(e) => set('consent', e.target.checked)} id="consent" aria-invalid={errors.consent ? true : undefined} />
-                  <span>{t.list.fields.consent} <Link to="/legal" style={{ textDecoration: 'underline' }}>{t.footer.legal}</Link></span>
+                  <span>{t.list.fields.consent} <Link to="/privacy" style={{ textDecoration: 'underline' }}>{t.footer.privacy}</Link></span>
                 </label>
                 {errors.consent && <p className="error"><Icon name="alert" />{errors.consent}</p>}
+                <label className="check">
+                  <input type="checkbox" checked={f.terms} onChange={(e) => set('terms', e.target.checked)} id="terms" aria-invalid={errors.terms ? true : undefined} />
+                  <span>{t.list.fields.terms} <Link to="/terms" style={{ textDecoration: 'underline' }}>{t.footer.terms}</Link></span>
+                </label>
+                {errors.terms && <p className="error"><Icon name="alert" />{errors.terms}</p>}
                 {saveError && <p className="error" role="alert"><Icon name="alert" />{saveError}</p>}
                 <div className="submit-row">
                   <button type="submit" className="btn btn-gold btn-lg" disabled={busy} data-testid="list-submit">{busy ? t.list.submitting : t.list.submit}</button>
