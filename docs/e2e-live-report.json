@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-18T15:39:38.782Z",
+  "when": "2026-12-18T15:46:14.625Z",
   "total": 179,
   "failed": 0,
   "results": [
@@ -771,7 +771,7 @@
     {
       "name": "own request appears on this device only, marked pending",
       "ok": true,
-      "detail": "REQ-MXT5K2GD-QOLL"
+      "detail": "REQ-MXT5SKPS-5B6X"
     },
     {
       "name": "own request matched to A 7777",
