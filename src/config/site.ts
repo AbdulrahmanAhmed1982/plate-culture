@@ -9,7 +9,7 @@ export const SITE = {
   subline: 'A Smarter Way to Discover Exclusive Numbers.',
 
   /** Public URL of the deployed site, used for canonical links, sitemap and share links. */
-  url: import.meta.env.VITE_SITE_URL || 'https://example.com',
+  url: (import.meta.env.VITE_SITE_URL || 'https://example.com').toLowerCase(),
 
   /**
    * Official WhatsApp number in international format, digits only (e.g. "9715XXXXXXXX").

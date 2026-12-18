@@ -9,6 +9,7 @@ import { mkdirSync, writeFileSync, readdirSync, statSync, rmSync } from 'node:fs
 import { join } from 'node:path';
 
 const BASE = process.env.E2E_URL || 'http://localhost:4173';
+const P = new URL(BASE).pathname.replace(/\/$/, ''); // base path when testing a deployed sub-folder site
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 mkdirSync('.e2e/shots', { recursive: true });
 
@@ -16,7 +17,7 @@ const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail: String(detail) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu', ...(process.env.E2E_PROXY ? ['--proxy-server=' + process.env.E2E_PROXY] : [])] });
 const VIEWPORTS = {
   mobile: { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   tablet: { width: 820, height: 1180, isMobile: true, hasTouch: true },
@@ -71,7 +72,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await page.click('[data-testid=lang-toggle]');
   await sleep(100);
   check('toggle switches to English (LTR)', await page.evaluate(() => document.documentElement.dir === 'ltr'));
-  await page.click('a[href="/numbers"]');
+  await page.click(`a[href="${P}/numbers"]`);
   await page.waitForSelector('[data-testid=result-count]');
   check('English kept after in-app navigation', await page.evaluate(() => document.documentElement.lang === 'en' && /numbers found/.test(document.body.innerText)));
   await go(page, '/about');
@@ -142,7 +143,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await page.click('[data-testid=menu-btn]');
   await sleep(400);
   check('mobile menu opens', await page.$eval('#mobile-drawer', (e) => e.classList.contains('open')));
-  await page.click('#mobile-drawer a[href="/contact"]');
+  await page.click(`#mobile-drawer a[href="${P}/contact"]`);
   await sleep(400);
   check('mobile menu navigates and closes', page.url().endsWith('/contact') && !(await page.$eval('#mobile-drawer', (e) => e.classList.contains('open'))));
   await page.close();
@@ -160,7 +161,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   check('WhatsApp enquiry message includes the plate', msg === 'Hello, I am interested in plate number A 7777 listed on Plate Culture. Please share more details about its availability and asking price.', msg);
   check('similar numbers shown (4)', (await page.$$('[data-testid=similar] [data-testid=number-card]')).length === 4);
   const ctx = browser.defaultBrowserContext();
-  await ctx.overridePermissions(BASE, ['clipboard-read', 'clipboard-write']).catch(() => {});
+  await ctx.overridePermissions(new URL(BASE).origin, ['clipboard-read', 'clipboard-write']).catch(() => {});
   await page.click('.buy-box [data-testid=share-btn]');
   await sleep(200);
   check('share copies link and shows confirmation', !!(await page.$('.toast')));
@@ -414,8 +415,8 @@ for (const vp of Object.keys(VIEWPORTS)) {
   const bad = [];
   for (const r of ROUTES.slice(0, -1)) {
     await go(page, r);
-    const links = await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute('href')));
-    links.forEach((l) => seen.add(l));
+    const links = await page.$$eval(`a[href^="${P}/"]`, (as) => as.map((a) => a.getAttribute('href')));
+    links.forEach((l) => seen.add(l.slice(P.length) || '/'));
   }
   for (const l of seen) {
     await go(page, l);

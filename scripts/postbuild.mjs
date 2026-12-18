@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://example.com').replace(/\/$/, '');
+const SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://example.com').replace(/\/$/, '').toLowerCase();
 const BASE = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
 const abs = (p) => `${SITE_URL}${BASE.replace(/\/$/, '')}${p}`;
 
