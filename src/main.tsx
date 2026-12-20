@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import '@fontsource/manrope/400.css';
 import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
@@ -25,9 +25,14 @@ import { I18nProvider } from './i18n';
 import { AuthProvider } from './services/auth';
 import App from './App';
 
+// Preview builds (VITE_PREVIEW=1) run inside a sandboxed frame with no real URL paths, so routing stays in memory.
+const Router = import.meta.env.VITE_PREVIEW === '1'
+  ? ({ children }: { children: React.ReactNode }) => <MemoryRouter>{children}</MemoryRouter>
+  : ({ children }: { children: React.ReactNode }) => <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>{children}</BrowserRouter>;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
+    <Router>
       <I18nProvider>
         <AuthProvider>
           <LazyMotion features={domAnimation} strict>
@@ -37,6 +42,6 @@ createRoot(document.getElementById('root')!).render(
           </LazyMotion>
         </AuthProvider>
       </I18nProvider>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 );
