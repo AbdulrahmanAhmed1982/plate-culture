@@ -25,6 +25,7 @@ function Shell({ title, lead, children }: { title: string; lead: string; childre
 }
 
 export function Login() {
+  const hasAdmin = useDB((d) => d.users.some((u) => u.role === 'admin'));
   const { p } = useI18n();
   useSeo(`${p.nav.login} | PLATE CULTURE`, p.auth.loginLead, { noindex: true });
   const { user, login } = useAuth();
@@ -50,6 +51,7 @@ export function Login() {
         <button type="submit" className="btn btn-dark btn-lg btn-block" disabled={busy} data-testid="li-submit">{p.auth.submitLogin}</button>
       </form>
       <Link to={`/register${sp.get('next') ? `?next=${encodeURIComponent(sp.get('next')!)}` : ''}`} className="link-arrow">{p.auth.toRegister}<Icon name="arrow" /></Link>
+      {!hasAdmin && <Link to="/admin/setup" className="link-arrow small muted" data-testid="admin-setup-link">{p.auth.adminSetupTitle}<Icon name="arrow" /></Link>}
     </Shell>
   );
 }
