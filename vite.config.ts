@@ -7,6 +7,18 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
   plugins: [react()],
-  build: { target: 'es2019', cssCodeSplit: true },
+  build: {
+    target: 'es2019',
+    cssCodeSplit: true,
+    // Long-lived vendor chunks: app updates don't invalidate the React / animation code in browser caches.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['framer-motion'],
+        },
+      },
+    },
+  },
   test: { environment: 'node' },
 } as any);

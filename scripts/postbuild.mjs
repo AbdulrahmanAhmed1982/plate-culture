@@ -20,6 +20,8 @@ const abs = (p) => `${SITE_URL}${BASE.replace(/\/$/, '')}${p}`;
 
 const { default: ar } = await import('../src/i18n/ar.ts');
 const { default: en } = await import('../src/i18n/en.ts');
+const { default: pa } = await import('../src/i18n/pro-ar.ts');
+const { ARTICLES } = await import('../src/data/insights.ts');
 const { numbers: allNumbers } = JSON.parse(readFileSync(join(root, 'src/data/numbers.json'), 'utf8'));
 // Never pre-render (or list in the sitemap) listings that are pending review or lack owner consent.
 const numbers = allNumbers.filter((n) => n.status !== 'pending-review' && n.ownerConsent);
@@ -42,6 +44,15 @@ const pages = [
   { path: '/legal', m: ar.meta.legal, priority: '0.3' },
   { path: '/privacy', m: ar.meta.privacy, priority: '0.3' },
   { path: '/terms', m: ar.meta.terms, priority: '0.3' },
+  // v1.0 marketplace pages
+  { path: '/find-my-number', m: { title: `${pa.nav.find} | PLATE CULTURE`, desc: pa.concierge.lead || pa.concierge.title }, priority: '0.7' },
+  { path: '/valuation', m: { title: `${pa.valuation.title} | PLATE CULTURE`, desc: pa.valuation.lead }, priority: '0.6' },
+  { path: '/compare', m: { title: `${pa.compare.title} | PLATE CULTURE`, desc: pa.compare.lead }, priority: '0.4' },
+  { path: '/sold', m: { title: `${pa.sold.title} | PLATE CULTURE`, desc: pa.sold.lead }, priority: '0.5' },
+  { path: '/insights', m: { title: `${pa.insights.title} | PLATE CULTURE`, desc: pa.insights.lead }, priority: '0.6' },
+  ...ARTICLES.map((a) => ({ path: `/insights/${a.slug}`, m: { title: `${a.title.ar} | PLATE CULTURE`, desc: a.excerpt.ar }, priority: '0.5' })),
+  { path: '/faq', m: { title: `${pa.faq.title} | PLATE CULTURE`, desc: pa.faq.title }, priority: '0.5' },
+  { path: '/seller-guidelines', m: { title: `${pa.guidelines.title} | PLATE CULTURE`, desc: pa.guidelines.lead }, priority: '0.4' },
   ...numbers.map((n) => {
     const plate = `${n.code} ${n.number}`;
     return {
@@ -89,6 +100,12 @@ writeFileSync(join(dist, '404.html'), render({ path: '/404', m: ar.meta.notFound
 mkdirSync(join(dist, 'demo/submissions'), { recursive: true });
 writeFileSync(join(dist, 'demo/submissions/index.html'), render({ path: '/demo/submissions', m: ar.meta.submissions }, { noindex: true }));
 
+// Account, auth and admin pages: real HTML so deep links work, but never indexed or in the sitemap.
+for (const [path, title] of [['/login', pa.nav.login], ['/register', pa.nav.register], ['/account', pa.nav.account], ['/admin', pa.nav.admin], ['/admin/setup', pa.nav.admin]]) {
+  mkdirSync(join(dist, path), { recursive: true });
+  writeFileSync(join(dist, path, 'index.html'), render({ path, m: { title: `${title} | PLATE CULTURE`, desc: title } }, { noindex: true }));
+}
+
 const today = new Date().toISOString().slice(0, 10);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -96,7 +113,7 @@ ${pages.map((p) => `  <url><loc>${abs(p.path)}</loc><lastmod>${p.lastmod || toda
 </urlset>
 `;
 writeFileSync(join(dist, 'sitemap.xml'), sitemap);
-writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: ${BASE}demo/\n\nSitemap: ${abs('/sitemap.xml')}\n`);
+writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: ${BASE}demo/\nDisallow: ${BASE}account\nDisallow: ${BASE}admin\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 writeFileSync(join(dist, '.nojekyll'), '');
 
 console.log(`postbuild: ${pages.length} pages pre-rendered, sitemap.xml, robots.txt, 404.html  (SITE_URL=${SITE_URL}, BASE=${BASE})`);

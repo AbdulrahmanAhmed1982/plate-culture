@@ -1,278 +1,241 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { m } from 'framer-motion';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
-import { CATEGORIES, EMIRATES, NUMBERS, WANTED } from '../data/catalog';
-import { listingsFor } from '../utils/matching';
-import WantedCard from '../components/WantedCard';
-import { sortNumbers } from '../utils/filters';
-import { generalMessage } from '../utils/whatsapp';
+import { applyFilters, EMPTY_FILTERS, sortNumbers, type Filters, type SortKey } from '../utils/filters';
+import { popularity, useListings } from '../services/market';
+import { useDB } from '../services/db';
+import { ARTICLES } from '../data/insights';
 import NumberCard from '../components/NumberCard';
 import Icon, { type IconName } from '../components/Icon';
 import Plate from '../components/Plate';
 import CarArt from '../components/CarArt';
-import WhatsAppButton from '../components/WhatsAppButton';
-import en from '../i18n/en';
-import type { CategoryId } from '../data/types';
+import HeroScene from '../components/HeroScene';
+import SmartSearch from '../components/SmartSearch';
+import PlateDesigner from '../components/PlateDesigner';
+import ConciergeForm from '../components/ConciergeForm';
+import Reveal, { stagger } from '../components/Reveal';
 
-const SAMPLE: Record<CategoryId, string> = {
-  repeated: '7777', short: '91', pattern: '1212', classic: '1000', personal: '1971', 'smart-deal': '40877',
-};
-const STEP_ICONS: IconName[] = ['compass', 'search', 'chat', 'shield', 'key'];
-const WHY_ICONS: IconName[] = ['sparkle', 'lock', 'eye', 'shield'];
+const ease = [0.16, 1, 0.3, 1] as const;
+
+type CatKey = 'single' | 'double' | 'triple' | 'repeating' | 'sequential' | 'symmetrical' | 'rare' | 'collector';
+const CATS: { key: CatKey; q: string; f: Partial<Filters>; sample: string }[] = [
+  { key: 'single', q: 'digits=1', f: { digits: 1 }, sample: '7' },
+  { key: 'double', q: 'digits=2', f: { digits: 2 }, sample: '91' },
+  { key: 'triple', q: 'digits=3', f: { digits: 3 }, sample: '888' },
+  { key: 'repeating', q: 'trait=repeated', f: { traits: ['repeated'] }, sample: '7777' },
+  { key: 'sequential', q: 'trait=sequential', f: { traits: ['sequential'] }, sample: '1234' },
+  { key: 'symmetrical', q: 'trait=palindrome', f: { traits: ['palindrome'] }, sample: '1221' },
+  { key: 'rare', q: 'trait=double', f: { traits: ['double'] }, sample: '2020' },
+  { key: 'collector', q: 'featured=1', f: { featuredOnly: true }, sample: '1' },
+];
+const WHY_ICONS: IconName[] = ['gem', 'shield', 'search', 'user', 'eye', 'lock'];
+const SORTS: SortKey[] = ['featured', 'newest', 'popular', 'price-asc', 'price-desc'];
 
 export default function Home() {
-  const { t, lang } = useI18n();
+  const { t, p, lang } = useI18n();
   useSeo(t.meta.home.title, t.meta.home.desc);
-  const nav = useNavigate();
-  const [q, setQ] = useState('');
-
-  const visible = NUMBERS.filter((n) => n.status !== 'sold');
-  const featured = sortNumbers(visible.filter((n) => n.featured), 'featured').slice(0, 4);
-  const recent = sortNumbers(visible, 'newest').filter((n) => !featured.includes(n)).slice(0, 4);
-  const countBy = (pred: (n: (typeof NUMBERS)[number]) => boolean) => NUMBERS.filter(pred).length;
-  const countLabel = (c: number) => (c === 1 ? t.common.oneNumber : c === 0 ? t.common.noNumbers : c === 2 && lang === 'ar' ? 'رقمان' : fmt(t.common.numbersCount, { n: c }));
-
-  function onSearch(e: FormEvent) {
-    e.preventDefault();
-    nav(q.trim() ? `/numbers?q=${encodeURIComponent(q.trim())}` : '/numbers');
-  }
+  const all = useListings();
+  const pop = useDB(popularity);
+  const [sort, setSort] = useState<SortKey>('featured');
+  const live = useMemo(() => all.filter((n) => n.status !== 'sold'), [all]);
+  const featured = useMemo(() => {
+    const base = sort === 'featured' ? live.filter((n) => n.featured) : live;
+    return sortNumbers(base, sort, pop).slice(0, 8);
+  }, [live, sort, pop]);
+  const catCount = (f: Partial<Filters>) => applyFilters(all, { ...EMPTY_FILTERS, ...f }).length;
+  const sortLabel: Record<SortKey, string> = {
+    featured: t.catalogue.sortOptions.featured, newest: t.catalogue.sortOptions.newest, 'price-asc': t.catalogue.sortOptions['price-asc'], 'price-desc': t.catalogue.sortOptions['price-desc'], popular: p.catalog.popular,
+  };
 
   return (
     <>
-      {/* HERO */}
-      <section className="hero">
-        <div className="lines" aria-hidden="true" />
-        <div className="container inner">
-          <div>
-            <p className="eyebrow">{t.home.eyebrow}</p>
-            <h1>{t.home.title1}<span className="gold">{t.home.title2}</span></h1>
-            <p className="lead">{t.home.lead}</p>
-            <div className="ctas">
-              <Link to="/numbers" className="btn btn-gold btn-lg">{t.common.explore}<Icon name="arrow" className="flip-rtl" /></Link>
-              <Link to="/list-your-number" className="btn btn-ghost-light btn-lg">{t.common.listYours}</Link>
-            </div>
-            <form className="hero-search" role="search" onSubmit={onSearch}>
-              <Icon name="search" />
-              <label htmlFor="hero-q" className="visually-hidden">{t.catalogue.search}</label>
-              <input id="hero-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.home.searchPlaceholder} inputMode="search" autoComplete="off" />
-              <button className="btn btn-gold" type="submit">{t.home.searchCta}</button>
-            </form>
-            <div className="hero-stats">
-              <div><b>7</b><span>{t.home.stats.emirates}</span></div>
-              <div><b>{CATEGORIES.length}</b><span>{t.home.stats.styles}</span></div>
-              <div><b>{NUMBERS.length}</b><span>{t.home.stats.listings}</span></div>
-            </div>
+      {/* 2 · HERO */}
+      <section className="lux-hero" aria-labelledby="hero-h">
+        <HeroScene />
+        <div className="lux-hero-veil" aria-hidden="true" />
+        <div className="container lux-hero-inner">
+          <div className="lux-hero-copy">
+            <m.p className="eyebrow" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}>{p.hero.eyebrow}</m.p>
+            <h1 id="hero-h" className="display">
+              <m.span className="l1" initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.1 }}>{p.hero.title1}</m.span>
+              <m.span className="l2" initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.25 }}>{p.hero.title2}</m.span>
+            </h1>
+            <m.p className="lead" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.45 }}>{p.hero.lead}</m.p>
+            <m.div className="ctas" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.6 }}>
+              <Link to="/numbers" className="btn btn-gold btn-lg" data-testid="hero-explore">{p.hero.explore}<Icon name="arrow" className="flip-rtl" /></Link>
+              <Link to="/list-your-number" className="btn btn-ghost-light btn-lg" data-testid="hero-sell">{p.hero.sell}</Link>
+            </m.div>
           </div>
-          <div className="hero-art">
+          <m.div className="lux-hero-art" initial={{ opacity: 0, scale: 0.96, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 1.2, ease, delay: 0.2 }}>
             <div className="halo" aria-hidden="true" />
-            <CarArt title={t.home.heroArt} />
-            <div className="plate-float" aria-hidden="true">
-              <Plate code="PC" number="2026" emirate="dubai" demo />
-            </div>
-          </div>
+            <CarArt title={p.hero.art} />
+            <m.div className="plate-float" aria-hidden="true" initial={{ opacity: 0, rotateX: -70, y: -10 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 1, ease, delay: 0.9 }}>
+              <Plate code="PC" number="1" emirate="dubai" demo />
+            </m.div>
+          </m.div>
         </div>
       </section>
 
-      {/* SMART SEARCH SHORTCUTS */}
-      <section className="smart-strip" aria-labelledby="smart-h">
-        <div className="container smart-inner">
-          <div>
-            <h2 id="smart-h">{t.home.smartTitle}</h2>
-            <p>{t.home.smartLead}</p>
-          </div>
-          <div className="chips" data-testid="smart-chips">
-            <Link className="chip ltr" to="/numbers?q=77%3F%3F">77??</Link>
-            <Link className="chip ltr" to="/numbers?pattern=AABB">AABB</Link>
-            <Link className="chip ltr" to="/numbers?pattern=ABBA">ABBA</Link>
-            <Link className="chip" to="/numbers?trait=repeated">{t.identity.traits.repeated.t}</Link>
-            <Link className="chip" to="/numbers?trait=palindrome">{t.identity.traits.palindrome.t}</Link>
-            <Link className="chip" to="/numbers?trait=sequential">{t.identity.traits.sequential.t}</Link>
-            <Link className="chip" to="/numbers?trait=short">{t.identity.traits.short.t}</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* EMIRATES */}
-      <section className="section">
+      {/* 3 · SMART SEARCH */}
+      <section className="ss-wrap" aria-label={p.search.title}>
         <div className="container">
-          <div className="sec-head">
+          <Reveal y={30}><SmartSearch /></Reveal>
+        </div>
+      </section>
+
+      {/* 4 · FEATURED */}
+      <section className="lux-section">
+        <div className="container">
+          <Reveal className="lux-head">
             <div>
-              <h2 className="sec-title">{t.home.emiratesTitle}</h2>
-              <p className="sec-lead">{t.home.emiratesLead}</p>
+              <p className="eyebrow ink">{p.featured.eyebrow}</p>
+              <h2 className="display-2">{p.featured.title}</h2>
+              <p className="sec-lead">{p.featured.lead}</p>
             </div>
-          </div>
-          <div className="emirates-grid">
-            {EMIRATES.map((e, i) => (
-              <Link key={e} to={`/numbers?emirate=${e}`} className={`em-card${i === 0 ? ' lead-card' : ''}`} data-testid="emirate-card">
-                <span className="mono" aria-hidden="true">{en.emirates[e].split(' ').map((w) => w[0]).join('')}</span>
-                <div>
-                  {lang === 'ar' && <div className="en">{en.emirates[e]}</div>}
-                  <div className="name">{t.emirates[e]}</div>
-                </div>
-                <div className="count">{countLabel(countBy((n) => n.emirate === e))}<Icon name="arrow" className="flip-rtl" /></div>
-              </Link>
+            <Link to="/numbers" className="link-arrow">{p.featured.all}<Icon name="arrow" /></Link>
+          </Reveal>
+          <div className="sort-tabs" role="tablist" aria-label={p.featured.sortLabel}>
+            {SORTS.map((s) => (
+              <button key={s} type="button" role="tab" aria-selected={sort === s} className={sort === s ? 'on' : ''} onClick={() => setSort(s)} data-testid={`home-sort-${s}`}>{sortLabel[s]}</button>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* FEATURED */}
-      <section className="section white">
-        <div className="container">
-          <div className="sec-head">
-            <div>
-              <p className="eyebrow">{t.home.eyebrow.split('·')[0].trim()}</p>
-              <h2 className="sec-title">{t.home.featuredTitle}</h2>
-              <p className="sec-lead">{t.home.featuredLead}</p>
-            </div>
-            <Link to="/numbers?featured=1" className="link-arrow">{t.common.viewAll}<Icon name="arrow" /></Link>
-          </div>
-          <div className="grid-cards scroller" data-testid="featured">
-            {featured.map((n) => <NumberCard key={n.id} n={n} />)}
-          </div>
-        </div>
-      </section>
-
-      {/* RECENT */}
-      <section className="section">
-        <div className="container">
-          <div className="sec-head">
-            <div>
-              <h2 className="sec-title">{t.home.recentTitle}</h2>
-              <p className="sec-lead">{t.home.recentLead}</p>
-            </div>
-            <Link to="/numbers?sort=newest" className="link-arrow">{t.common.viewAll}<Icon name="arrow" /></Link>
-          </div>
-          <div className="grid-cards scroller" data-testid="recent">
-            {recent.map((n) => <NumberCard key={n.id} n={n} />)}
-          </div>
-        </div>
-      </section>
-
-      {/* STYLES */}
-      <section className="section dark">
-        <div className="container">
-          <div className="sec-head">
-            <div>
-              <h2 className="sec-title">{t.home.stylesTitle}</h2>
-              <p className="sec-lead">{t.home.stylesLead}</p>
-            </div>
-          </div>
-          <div className="styles-grid">
-            {CATEGORIES.map((c) => (
-              <Link key={c} to={`/numbers?category=${c}`} className="style-card" data-testid="style-card">
-                <span className="sample" aria-hidden="true">{SAMPLE[c]}</span>
-                <h3>{t.categories[c]}</h3>
-                <p>{t.categoryDesc[c]}</p>
-                <div className="foot"><span>{countLabel(countBy((n) => n.category === c))}</span><Icon name="arrow" className="flip-rtl" /></div>
-              </Link>
+          <m.div key={sort} className="grid-cards lux-grid" data-testid="featured" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+            {featured.map((n, i) => (
+              <Reveal key={n.id} delay={stagger(i)} y={18}><NumberCard n={n} /></Reveal>
             ))}
-          </div>
+          </m.div>
         </div>
       </section>
 
-      {/* WANTED */}
-      <section className="section white">
+      {/* 5 · CATEGORIES */}
+      <section className="lux-section paper">
         <div className="container">
-          <div className="sec-head">
+          <Reveal className="lux-head">
             <div>
-              <h2 className="sec-title">{t.home.wantedTitle}</h2>
-              <p className="sec-lead">{t.home.wantedLead}</p>
+              <p className="eyebrow ink">{p.categories.eyebrow}</p>
+              <h2 className="display-2">{p.categories.title}</h2>
+              <p className="sec-lead">{p.categories.lead}</p>
             </div>
-            <Link to="/wanted" className="link-arrow">{t.home.wantedCta}<Icon name="arrow" /></Link>
-          </div>
-          <p className="small muted sample-line"><Icon name="info" />{t.wanted.sampleNotice}</p>
-          <div className="wanted-grid three" data-testid="home-wanted">
-            {WANTED.slice(0, 3).map((w) => <WantedCard key={w.id} w={w} matches={listingsFor(w, NUMBERS).length} compact />)}
-          </div>
-          <div className="row-center">
-            <Link to="/wanted/new" className="btn btn-dark">{t.home.ctaRequest}</Link>
+          </Reveal>
+          <div className="cat-grid" data-testid="categories">
+            {CATS.map((c, i) => {
+              const n = catCount(c.f);
+              return (
+                <Reveal key={c.key} delay={stagger(i, 0.05)} y={16}>
+                  <Link to={`/numbers?${c.q}`} className={`cat-card cat-${c.key}`} data-testid="category-card">
+                    <span className="cat-num ltr" aria-hidden="true">{c.sample}</span>
+                    <div className="cat-txt">
+                      <h3>{p.categories.items[c.key].t}</h3>
+                      <p>{p.categories.items[c.key].d}</p>
+                    </div>
+                    <span className="cat-foot">{n ? fmt(p.categories.count, { n }) : p.categories.none}<Icon name="arrow" className="flip-rtl" /></span>
+                  </Link>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* HOW */}
-      <section className="section">
+      {/* 6 · DRAW YOUR PLATE */}
+      <section className="lux-section dark-lux" id="draw">
         <div className="container">
-          <div className="sec-head">
+          <Reveal className="lux-head center">
             <div>
-              <h2 className="sec-title">{t.home.howTitle}</h2>
-              <p className="sec-lead">{t.home.howLead}</p>
+              <p className="eyebrow">{p.designer.eyebrow}</p>
+              <h2 className="display-2">{p.designer.title}</h2>
+              <p className="sec-lead">{p.designer.lead}</p>
             </div>
-            <Link to="/how-it-works" className="link-arrow">{t.home.howMore}<Icon name="arrow" /></Link>
-          </div>
-          <ol className="steps" style={{ listStyle: 'none' }}>
-            {t.how.steps.map((s, i) => (
-              <li className="step" key={s.t}>
-                <div className="ic"><Icon name={STEP_ICONS[i]} /></div>
-                <div className="n">0{i + 1}</div>
-                <h3>{s.t}</h3>
-                <p>{s.d}</p>
-              </li>
-            ))}
-          </ol>
+          </Reveal>
+          <Reveal><PlateDesigner compact /></Reveal>
         </div>
       </section>
 
-      {/* PLATE STUDIO + MATCHING */}
-      <section className="section white">
-        <div className="container tools-grid">
-          <div className="studio-promo" data-testid="home-studio">
-            <div className="txt">
-              <p className="eyebrow">{t.studio.eyebrow}</p>
-              <h2 className="sec-title">{t.home.studioTitle}</h2>
-              <p>{t.home.studioLead}</p>
-              <Link to="/studio" className="btn btn-gold">{t.home.studioCta}<Icon name="arrow" className="flip-rtl" /></Link>
-              <p className="small fine">{t.studio.disclaimer}</p>
+      {/* 7 · CONCIERGE */}
+      <section className="lux-section" id="concierge">
+        <div className="container concierge-wrap">
+          <Reveal className="concierge-copy">
+            <p className="eyebrow ink">{p.concierge.eyebrow}</p>
+            <h2 className="display-2">{p.concierge.title}</h2>
+            <p className="sec-lead">{p.concierge.lead}</p>
+            <div className="concierge-plates" aria-hidden="true">
+              <Plate code="?" number="77??" emirate="abu-dhabi" variant="midnight" />
             </div>
-            <div className="plates" aria-hidden="true">
-              <Plate code="A" number="2026" emirate="abu-dhabi" variant="midnight" />
-              <Plate code="S" number="777" emirate="sharjah" variant="champagne" />
-            </div>
-          </div>
-          <Link to="/matching" className="match-promo" data-testid="home-matching">
-            <Icon name="layers" className="ic" />
-            <h3>{t.home.matchingTitle}</h3>
-            <p>{t.home.matchingLead}</p>
-            <span className="link-arrow">{t.home.matchingCta}<Icon name="arrow" /></span>
-          </Link>
+          </Reveal>
+          <Reveal delay={0.1} className="concierge-card"><ConciergeForm /></Reveal>
         </div>
       </section>
 
-      {/* WHY */}
-      <section className="section dark">
+      {/* 8 · WHY */}
+      <section className="lux-section dark-lux">
         <div className="container">
-          <div className="sec-head">
+          <Reveal className="lux-head">
             <div>
-              <h2 className="sec-title">{t.home.whyTitle}</h2>
+              <p className="eyebrow">{p.why.eyebrow}</p>
+              <h2 className="display-2">{p.why.title}</h2>
             </div>
-          </div>
-          <div className="why-grid">
-            {t.home.why.map((w, i) => (
-              <div className="why" key={w.t}>
+          </Reveal>
+          <div className="why-lux">
+            {p.why.items.map((w, i) => (
+              <Reveal key={w.t} delay={stagger(i, 0.06)} className="why-item">
                 <Icon name={WHY_ICONS[i]} className="ic" />
                 <h3>{w.t}</h3>
                 <p>{w.d}</p>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="section">
+      {/* 9 · JOURNEYS */}
+      <section className="lux-section">
         <div className="container">
-          <div className="cta-band">
+          <Reveal className="lux-head center">
             <div>
-              <h2>{t.home.ctaTitle}</h2>
-              <p>{t.home.ctaLead}</p>
+              <p className="eyebrow ink">{p.journeys.eyebrow}</p>
+              <h2 className="display-2">{p.journeys.title}</h2>
             </div>
-            <div className="ctas">
-              <Link to="/list-your-number" className="btn btn-gold btn-lg">{t.common.listYours}</Link>
-              <Link to="/wanted/new" className="btn btn-ghost-light btn-lg" data-testid="cta-request">{t.home.ctaRequest}</Link>
-              <WhatsAppButton text={generalMessage()} label={t.home.ctaWhatsapp} className="btn btn-ghost-light btn-lg" />
+          </Reveal>
+          <div className="journeys">
+            {([['buy', '/numbers'], ['sell', '/list-your-number'], ['find', '/find-my-number']] as const).map(([k, to], i) => (
+              <Reveal key={k} delay={stagger(i, 0.1)} className="journey">
+                <span className="j-no">0{i + 1}</span>
+                <h3>{p.journeys[k].t}</h3>
+                <ol>{p.journeys[k].s.map((s, j) => <li key={s}><span>{j + 1}</span>{s}</li>)}</ol>
+                <Link to={to} className="link-arrow">{k === 'buy' ? p.nav.explore : k === 'sell' ? p.nav.sell : p.nav.find}<Icon name="arrow" /></Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 10 · INSIGHTS */}
+      <section className="lux-section paper">
+        <div className="container">
+          <Reveal className="lux-head">
+            <div>
+              <p className="eyebrow ink">{p.insights.eyebrow}</p>
+              <h2 className="display-2">{p.insights.title}</h2>
+              <p className="sec-lead">{p.insights.lead}</p>
             </div>
+            <Link to="/insights" className="link-arrow">{p.insights.all}<Icon name="arrow" /></Link>
+          </Reveal>
+          <div className="insight-grid">
+            {ARTICLES.slice(0, 3).map((a, i) => (
+              <Reveal key={a.slug} delay={stagger(i, 0.08)}>
+                <Link to={`/insights/${a.slug}`} className="insight-card" data-testid="insight-card">
+                  <div className="ic-visual"><Plate code={a.plate.code} number={a.plate.number} emirate={a.plate.emirate} variant={i === 1 ? 'champagne' : i === 2 ? 'midnight' : 'classic'} /></div>
+                  <div className="ic-body">
+                    <span className="ic-tag">{a.tag[lang]} · {fmt(p.insights.minutes, { n: a.minutes })}</span>
+                    <h3>{a.title[lang]}</h3>
+                    <p>{a.excerpt[lang]}</p>
+                    <span className="link-arrow">{p.insights.read}<Icon name="arrow" /></span>
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>

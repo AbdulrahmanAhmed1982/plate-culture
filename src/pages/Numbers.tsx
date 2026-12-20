@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { m } from 'framer-motion';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
-import { CATEGORIES, EMIRATES, NUMBERS, STATUSES } from '../data/catalog';
+import { CATEGORIES, EMIRATES, STATUSES } from '../data/catalog';
+import { popularity, saveSearch, track, useListings } from '../services/market';
+import { useDB } from '../services/db';
+import { useAuth } from '../services/auth';
+import { toLatinDigits } from '../utils/patterns';
 import {
   activeFilterCount, applyFilters, EMPTY_FILTERS, filtersFromParams, filtersToParams, type Filters, type SortKey,
 } from '../utils/filters';
@@ -16,10 +21,23 @@ const ALLOWED = { emirates: EMIRATES, categories: CATEGORIES, statuses: STATUSES
 const PRICE_PRESETS: [number | null, number | null][] = [[null, 10000], [10000, 30000], [30000, 60000], [60000, null]];
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const fmtK = (n: number) => (n >= 1000 ? `${n / 1000}K` : String(n));
+const PAGE = 12;
+const VIEW_KEY = 'pc.view';
 
 export default function Numbers() {
-  const { t, lang } = useI18n();
+  const { t, p, lang } = useI18n();
   useSeo(t.meta.numbers.title, t.meta.numbers.desc);
+  const NUMBERS = useListings();
+  const pop = useDB(popularity);
+  const { user } = useAuth();
+  const navTo = useNavigate();
+  const [view, setView] = useState<'grid' | 'list'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } });
+  const [limit, setLimit] = useState(PAGE);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [saveAlert, setSaveAlert] = useState(true);
+  const [savedMsg, setSavedMsg] = useState(false);
+  useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch { /* ignore */ } }, [view]);
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => filtersFromParams(params, ALLOWED), [params]);
   const [qDraft, setQDraft] = useState(filters.q);
@@ -48,7 +66,26 @@ export default function Numbers() {
     return () => { document.body.style.overflow = ''; };
   }, [sheetOpen]);
 
-  const results = useMemo(() => applyFilters(NUMBERS, filters), [filters]);
+  const results = useMemo(() => applyFilters(NUMBERS, filters, pop), [NUMBERS, filters, pop]);
+  useEffect(() => { setLimit(PAGE); }, [params]);
+  useEffect(() => {
+    if (!filters.q) return;
+    const id = setTimeout(() => track('search', { query: filters.q.slice(0, 40) }), 1200);
+    return () => clearTimeout(id);
+  }, [filters.q]);
+  const sortOptions: Record<SortKey, string> = { ...t.catalogue.sortOptions, popular: p.catalog.popular };
+  const digitsField = (k: 'starts' | 'ends' | 'contains', label: string) => (
+    <div>
+      <label htmlFor={`f-${k}`} className="mini-label">{label}</label>
+      <input id={`f-${k}`} className="input ltr-input num" inputMode="numeric" maxLength={5} placeholder={p.catalog.digitsPh} value={filters[k]}
+        onChange={(e) => update({ [k]: toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 5) } as Partial<Filters>)} data-testid={`f-${k}`} />
+    </div>
+  );
+  function doSave() {
+    if (!user) { navTo(`/login?next=${encodeURIComponent('/numbers?' + params.toString())}`); return; }
+    saveSearch(user.id, saveName || p.catalog.saveSearch, params.toString(), saveAlert);
+    setSaveOpen(false); setSaveName(''); setSavedMsg(true); setTimeout(() => setSavedMsg(false), 3000);
+  }
   const active = activeFilterCount(filters);
   const priceError = filters.minPrice != null && filters.maxPrice != null && filters.minPrice > filters.maxPrice;
   const resultsText = results.length === 1 ? t.catalogue.result1 : fmt(t.catalogue.results, { n: results.length });
@@ -65,6 +102,9 @@ export default function Numbers() {
     ...(filters.code ? [{ key: 'code', label: `${t.catalogue.code}: ${filters.code}`, remove: () => update({ code: '' }) }] : []),
     ...(filters.pattern ? [{ key: 'pat', label: `${t.catalogue.pattern}: ${filters.pattern}`, remove: () => update({ pattern: '' }) }] : []),
     ...filters.traits.map((x) => ({ key: `tr-${x}`, label: t.identity.traits[x].t, remove: () => update({ traits: filters.traits.filter((y) => y !== x) }) })),
+    ...(filters.starts ? [{ key: 'st', label: `${p.catalog.starts} ${filters.starts}`, remove: () => update({ starts: '' }) }] : []),
+    ...(filters.ends ? [{ key: 'en', label: `${p.catalog.ends} ${filters.ends}`, remove: () => update({ ends: '' }) }] : []),
+    ...(filters.contains ? [{ key: 'co', label: `${p.catalog.contains} ${filters.contains}`, remove: () => update({ contains: '' }) }] : []),
     ...(filters.digits != null ? [{ key: 'dig', label: `${t.catalogue.digits}: ${filters.digits >= 5 ? t.catalogue.digits5 : filters.digits}`, remove: () => update({ digits: null }) }] : []),
   ];
 
@@ -123,6 +163,15 @@ export default function Numbers() {
             {PATTERN_PRESETS.map((p) => (
               <button key={p} type="button" className="chip ltr" aria-pressed={filters.pattern === p} onClick={() => update({ pattern: filters.pattern === p ? '' : p })} data-filter="pattern" data-value={p}>{p}</button>
             ))}
+          </div>
+        </div>
+
+        <div className="f-group" role="group" aria-labelledby="f-sec">
+          <span className="label" id="f-sec">{p.search.mode}</span>
+          <div className="triple-row">
+            {digitsField('starts', p.catalog.starts)}
+            {digitsField('ends', p.catalog.ends)}
+            {digitsField('contains', p.catalog.contains)}
           </div>
         </div>
 
@@ -228,10 +277,25 @@ export default function Numbers() {
                 </button>
                 <label htmlFor="sort" className="visually-hidden">{t.catalogue.sort}</label>
                 <select id="sort" className="select" value={filters.sort} onChange={(e) => update({ sort: e.target.value as SortKey })} data-testid="sort">
-                  {(Object.keys(t.catalogue.sortOptions) as SortKey[]).map((k) => <option key={k} value={k}>{t.catalogue.sortOptions[k]}</option>)}
+                  {(Object.keys(sortOptions) as SortKey[]).map((k) => <option key={k} value={k}>{sortOptions[k]}</option>)}
                 </select>
+                <div className="view-toggle" role="group" aria-label={`${p.catalog.grid} / ${p.catalog.list}`}>
+                  <button type="button" aria-pressed={view === 'grid'} aria-label={p.catalog.grid} onClick={() => setView('grid')} data-testid="view-grid"><Icon name="grid" /></button>
+                  <button type="button" aria-pressed={view === 'list'} aria-label={p.catalog.list} onClick={() => setView('list')} data-testid="view-list"><Icon name="list" /></button>
+                </div>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => (user ? setSaveOpen((x) => !x) : doSave())} data-testid="save-search-btn" title={user ? undefined : p.catalog.loginToSave}><Icon name="bell" />{p.catalog.saveSearch}</button>
               </div>
             </div>
+
+            {saveOpen && user && (
+              <form className="save-search" onSubmit={(e) => { e.preventDefault(); doSave(); }} data-testid="save-search-form">
+                <label htmlFor="ss-name" className="visually-hidden">{p.catalog.saveName}</label>
+                <input id="ss-name" className="input" placeholder={p.catalog.saveName} value={saveName} maxLength={60} onChange={(e) => setSaveName(e.target.value)} />
+                <label className="check"><input type="checkbox" checked={saveAlert} onChange={(e) => setSaveAlert(e.target.checked)} /><span>{p.catalog.alert}</span></label>
+                <button type="submit" className="btn btn-dark btn-sm" data-testid="save-search-submit">{p.common.save}</button>
+              </form>
+            )}
+            {savedMsg && <p className="notice ok-note" role="status" data-testid="search-saved"><Icon name="check" />{p.catalog.saved} · <Link to="/account?tab=searches">{p.account.tabs.searches}</Link></p>}
 
             {chipsActive.length > 0 && (
               <div className="active-chips">
@@ -245,9 +309,15 @@ export default function Numbers() {
             )}
 
             {results.length ? (
-              <div className="grid-cards" data-testid="results">
-                {results.map((n) => <NumberCard key={n.id} n={n} />)}
-              </div>
+              <>
+                <m.div key={params.toString() + view} className={`grid-cards${view === 'list' ? ' list-view' : ''}`} data-testid="results" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+                  {results.slice(0, limit).map((n) => <NumberCard key={n.id} n={n} view={view} />)}
+                </m.div>
+                <div className="load-more">
+                  <span className="small muted" data-testid="showing">{fmt(p.catalog.showing, { a: Math.min(limit, results.length), b: results.length })}</span>
+                  {limit < results.length && <button type="button" className="btn btn-outline" onClick={() => setLimit((l) => l + PAGE)} data-testid="load-more">{p.catalog.loadMore}</button>}
+                </div>
+              </>
             ) : (
               <div className="empty" data-testid="empty">
                 <Icon name="search" />

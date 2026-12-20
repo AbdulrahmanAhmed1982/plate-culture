@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-18T14:54:53.414Z",
-  "total": 179,
+  "when": "2026-12-20T13:37:12.149Z",
+  "total": 271,
   "failed": 0,
   "results": [
     {
@@ -77,6 +77,56 @@
       "name": "render mobile ar /terms",
       "ok": true,
       "detail": "الشروط والأحكام | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /find-my-number",
+      "ok": true,
+      "detail": "اعثر على رقمي | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /valuation",
+      "ok": true,
+      "detail": "تقييم اللوحة | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /compare",
+      "ok": true,
+      "detail": "مقارنة اللوحات | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /sold",
+      "ok": true,
+      "detail": "أرشيف المباع | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /insights",
+      "ok": true,
+      "detail": "أدلة وملاحظات عن السوق | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /insights/reading-number-patterns",
+      "ok": true,
+      "detail": "قراءة اللوحة: لغة أنماط الأرقام | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /faq",
+      "ok": true,
+      "detail": "الأسئلة الشائعة | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /seller-guidelines",
+      "ok": true,
+      "detail": "إرشادات البائعين | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /login",
+      "ok": true,
+      "detail": "تسجيل الدخول | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile ar /register",
+      "ok": true,
+      "detail": "إنشاء حساب | PLATE CULTURE"
     },
     {
       "name": "render mobile ar /demo/submissions",
@@ -159,6 +209,56 @@
       "detail": "Terms & Conditions | PLATE CULTURE"
     },
     {
+      "name": "render mobile en /find-my-number",
+      "ok": true,
+      "detail": "Find My Number | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /valuation",
+      "ok": true,
+      "detail": "Plate valuation | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /compare",
+      "ok": true,
+      "detail": "Compare plates | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /sold",
+      "ok": true,
+      "detail": "Sold archive | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /insights",
+      "ok": true,
+      "detail": "Guides & market notes | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /insights/reading-number-patterns",
+      "ok": true,
+      "detail": "Reading a plate: the language of number patterns | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /faq",
+      "ok": true,
+      "detail": "Frequently asked questions | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /seller-guidelines",
+      "ok": true,
+      "detail": "Seller guidelines | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /login",
+      "ok": true,
+      "detail": "Login | PLATE CULTURE"
+    },
+    {
+      "name": "render mobile en /register",
+      "ok": true,
+      "detail": "Register | PLATE CULTURE"
+    },
+    {
       "name": "render mobile en /demo/submissions",
       "ok": true,
       "detail": "Test submissions | PLATE CULTURE"
@@ -237,6 +337,56 @@
       "name": "render tablet ar /terms",
       "ok": true,
       "detail": "الشروط والأحكام | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /find-my-number",
+      "ok": true,
+      "detail": "اعثر على رقمي | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /valuation",
+      "ok": true,
+      "detail": "تقييم اللوحة | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /compare",
+      "ok": true,
+      "detail": "مقارنة اللوحات | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /sold",
+      "ok": true,
+      "detail": "أرشيف المباع | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /insights",
+      "ok": true,
+      "detail": "أدلة وملاحظات عن السوق | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /insights/reading-number-patterns",
+      "ok": true,
+      "detail": "قراءة اللوحة: لغة أنماط الأرقام | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /faq",
+      "ok": true,
+      "detail": "الأسئلة الشائعة | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /seller-guidelines",
+      "ok": true,
+      "detail": "إرشادات البائعين | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /login",
+      "ok": true,
+      "detail": "تسجيل الدخول | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet ar /register",
+      "ok": true,
+      "detail": "إنشاء حساب | PLATE CULTURE"
     },
     {
       "name": "render tablet ar /demo/submissions",
@@ -319,6 +469,56 @@
       "detail": "Terms & Conditions | PLATE CULTURE"
     },
     {
+      "name": "render tablet en /find-my-number",
+      "ok": true,
+      "detail": "Find My Number | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /valuation",
+      "ok": true,
+      "detail": "Plate valuation | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /compare",
+      "ok": true,
+      "detail": "Compare plates | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /sold",
+      "ok": true,
+      "detail": "Sold archive | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /insights",
+      "ok": true,
+      "detail": "Guides & market notes | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /insights/reading-number-patterns",
+      "ok": true,
+      "detail": "Reading a plate: the language of number patterns | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /faq",
+      "ok": true,
+      "detail": "Frequently asked questions | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /seller-guidelines",
+      "ok": true,
+      "detail": "Seller guidelines | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /login",
+      "ok": true,
+      "detail": "Login | PLATE CULTURE"
+    },
+    {
+      "name": "render tablet en /register",
+      "ok": true,
+      "detail": "Register | PLATE CULTURE"
+    },
+    {
       "name": "render tablet en /demo/submissions",
       "ok": true,
       "detail": "Test submissions | PLATE CULTURE"
@@ -399,6 +599,56 @@
       "detail": "الشروط والأحكام | PLATE CULTURE"
     },
     {
+      "name": "render desktop ar /find-my-number",
+      "ok": true,
+      "detail": "اعثر على رقمي | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /valuation",
+      "ok": true,
+      "detail": "تقييم اللوحة | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /compare",
+      "ok": true,
+      "detail": "مقارنة اللوحات | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /sold",
+      "ok": true,
+      "detail": "أرشيف المباع | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /insights",
+      "ok": true,
+      "detail": "أدلة وملاحظات عن السوق | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /insights/reading-number-patterns",
+      "ok": true,
+      "detail": "قراءة اللوحة: لغة أنماط الأرقام | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /faq",
+      "ok": true,
+      "detail": "الأسئلة الشائعة | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /seller-guidelines",
+      "ok": true,
+      "detail": "إرشادات البائعين | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /login",
+      "ok": true,
+      "detail": "تسجيل الدخول | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop ar /register",
+      "ok": true,
+      "detail": "إنشاء حساب | PLATE CULTURE"
+    },
+    {
       "name": "render desktop ar /demo/submissions",
       "ok": true,
       "detail": "الطلبات التجريبية | PLATE CULTURE"
@@ -477,6 +727,56 @@
       "name": "render desktop en /terms",
       "ok": true,
       "detail": "Terms & Conditions | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /find-my-number",
+      "ok": true,
+      "detail": "Find My Number | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /valuation",
+      "ok": true,
+      "detail": "Plate valuation | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /compare",
+      "ok": true,
+      "detail": "Compare plates | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /sold",
+      "ok": true,
+      "detail": "Sold archive | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /insights",
+      "ok": true,
+      "detail": "Guides & market notes | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /insights/reading-number-patterns",
+      "ok": true,
+      "detail": "Reading a plate: the language of number patterns | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /faq",
+      "ok": true,
+      "detail": "Frequently asked questions | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /seller-guidelines",
+      "ok": true,
+      "detail": "Seller guidelines | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /login",
+      "ok": true,
+      "detail": "Login | PLATE CULTURE"
+    },
+    {
+      "name": "render desktop en /register",
+      "ok": true,
+      "detail": "Register | PLATE CULTURE"
     },
     {
       "name": "render desktop en /demo/submissions",
@@ -771,7 +1071,7 @@
     {
       "name": "own request appears on this device only, marked pending",
       "ok": true,
-      "detail": "REQ-MXT3YM5F-SL0R"
+      "detail": "REQ-MXVW1X5N-EHY2"
     },
     {
       "name": "own request matched to A 7777",
@@ -821,7 +1121,7 @@
     {
       "name": "studio PNG download saves a real image file",
       "ok": true,
-      "detail": "plate-studio-fujairah-K1234.png 1122472 bytes"
+      "detail": "plate-studio-fujairah-K1234.png 1109319 bytes"
     },
     {
       "name": "studio WhatsApp share has design link",
@@ -879,7 +1179,162 @@
       "detail": ""
     },
     {
-      "name": "all 67 internal links resolve",
+      "name": "account page requires login (redirects)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin page requires login (redirects)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home smart search present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "designer shows licensing disclaimer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "smart search “starts with 7” filters the catalogue",
+      "ok": true,
+      "detail": "?starts=7"
+    },
+    {
+      "name": "catalogue shows first page of 12",
+      "ok": true,
+      "detail": "12"
+    },
+    {
+      "name": "load more reveals the rest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compare bar appears",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compare holds max 3 plates",
+      "ok": true,
+      "detail": "4 header cells"
+    },
+    {
+      "name": "valuation shows a range with a confidence label",
+      "ok": true,
+      "detail": "Low confidence"
+    },
+    {
+      "name": "concierge request saved",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin account created → admin dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin KPIs shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin KPI counts the real concierge request",
+      "ok": true,
+      "detail": "1Concierge requests"
+    },
+    {
+      "name": "admin setup closed once an admin exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "buyer registered → account",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "buyer has no seller tabs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "buyer is denied the admin dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "buyer cannot open “add listing”",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "weak password rejected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seller registered → account",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seller listing submitted for review",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pending listing hidden from the public catalogue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wrong password rejected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin approval publishes the listing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offer needs an amount",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offer sent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "favourite appears in the wishlist",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seller accepts the offer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seller notified (approval + offer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors during marketplace flows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all 82 internal links resolve",
       "ok": true,
       "detail": ""
     },
@@ -889,7 +1344,12 @@
       "detail": ""
     },
     {
-      "name": "sitemap lists 35 URLs (no pending listing)",
+      "name": "sitemap lists 46 URLs (no pending listing, no account/admin pages)",
+      "ok": true,
+      "detail": "46 urls"
+    },
+    {
+      "name": "account page pre-rendered as noindex",
       "ok": true,
       "detail": ""
     },

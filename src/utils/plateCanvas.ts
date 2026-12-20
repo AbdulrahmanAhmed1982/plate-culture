@@ -9,9 +9,9 @@ import ar from '../i18n/ar';
  */
 
 const PALETTE: Record<PlateStyle, { bg: [string, string]; border: string; ink: string; sub: string; divider: string }> = {
-  classic: { bg: ['#ffffff', '#f1f2f4'], border: '#101923', ink: '#101923', sub: '#3c4855', divider: 'rgba(16,25,35,.22)' },
-  midnight: { bg: ['#1d2b39', '#101923'], border: '#C9A96E', ink: '#E4CC9A', sub: 'rgba(228,204,154,.75)', divider: 'rgba(228,204,154,.35)' },
-  champagne: { bg: ['#efdcb4', '#d2b27a'], border: '#101923', ink: '#101923', sub: '#3a3020', divider: 'rgba(16,25,35,.25)' },
+  classic: { bg: ['#ffffff', '#f1f2f4'], border: '#101827', ink: '#101827', sub: '#3c4855', divider: 'rgba(16,24,39,.22)' },
+  midnight: { bg: ['#1d2b39', '#101827'], border: '#C8A66A', ink: '#D7B77B', sub: 'rgba(215,183,123,.75)', divider: 'rgba(215,183,123,.35)' },
+  champagne: { bg: ['#efdcb4', '#d2b27a'], border: '#101827', ink: '#101827', sub: '#3a3020', divider: 'rgba(16,24,39,.25)' },
 };
 
 const EN_FONT = "'Manrope', Arial, sans-serif";
@@ -90,16 +90,16 @@ export function drawPlate(ctx: CanvasRenderingContext2D, x: number, y: number, w
 
 function background(ctx: CanvasRenderingContext2D, W: number, H: number) {
   const g = ctx.createRadialGradient(W / 2, H * 0.35, 0, W / 2, H * 0.35, Math.max(W, H) * 0.8);
-  g.addColorStop(0, '#22313f'); g.addColorStop(0.6, '#101923'); g.addColorStop(1, '#0b121a');
+  g.addColorStop(0, '#22313f'); g.addColorStop(0.6, '#101827'); g.addColorStop(1, '#0b121a');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(201,169,110,.35)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(200,166,106,.35)'; ctx.lineWidth = 2;
   ctx.strokeRect(28, 28, W - 56, H - 56);
 }
 
 function wordmark(ctx: CanvasRenderingContext2D, W: number, y: number, size: number) {
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
-  ctx.fillStyle = '#E4CC9A';
+  ctx.fillStyle = '#D7B77B';
   ctx.font = `800 ${size}px ${EN_FONT}`;
   ctx.letterSpacing = `${size * 0.22}px`;
   ctx.fillText('PLATE CULTURE', W / 2, y);
@@ -135,22 +135,22 @@ export async function renderShareCard(spec: CardSpec): Promise<HTMLCanvasElement
   const ctx = cv.getContext('2d')!;
   background(ctx, W, H);
   wordmark(ctx, W, 140, 40);
-  text(ctx, 'YOUR NUMBER. YOUR IDENTITY.', W / 2, 200, 22, { weight: 700, color: 'rgba(228,204,154,.7)' });
+  text(ctx, 'YOUR NUMBER. YOUR IDENTITY.', W / 2, 200, 22, { weight: 700, color: 'rgba(215,183,123,.7)' });
   if (spec.badge) {
     ctx.save(); ctx.font = `800 24px ${spec.lang === 'ar' ? AR_FONT : EN_FONT}`;
     const bw = ctx.measureText(spec.badge).width + 60;
-    roundRect(ctx, W / 2 - bw / 2, 270, bw, 52, 26); ctx.fillStyle = 'rgba(201,169,110,.16)'; ctx.fill();
+    roundRect(ctx, W / 2 - bw / 2, 270, bw, 52, 26); ctx.fillStyle = 'rgba(200,166,106,.16)'; ctx.fill();
     ctx.restore();
-    text(ctx, spec.badge, W / 2, 297, 24, { weight: 800, color: '#E4CC9A', rtl: spec.lang === 'ar' });
+    text(ctx, spec.badge, W / 2, 297, 24, { weight: 800, color: '#D7B77B', rtl: spec.lang === 'ar' });
   }
   drawPlate(ctx, 90, 420, W - 180, spec);
   const rtl = spec.lang === 'ar';
   const em = rtl ? ar.emirates[spec.emirate] : en.emirates[spec.emirate];
   text(ctx, `${em} · ${(spec.code + ' ' + spec.number).trim()}`, W / 2, 760, 44, { weight: 700, rtl, maxW: W - 200 });
-  if (spec.priceText) text(ctx, spec.priceText, W / 2, 860, 72, { weight: 800, color: '#E4CC9A', rtl, maxW: W - 200 });
+  if (spec.priceText) text(ctx, spec.priceText, W / 2, 860, 72, { weight: 800, color: '#D7B77B', rtl, maxW: W - 200 });
   if (spec.statusText) text(ctx, spec.statusText, W / 2, 950, 34, { weight: 600, color: 'rgba(255,255,255,.78)', rtl });
   if (spec.note) text(ctx, spec.note, W / 2, 1150, 26, { weight: 500, color: 'rgba(255,255,255,.6)', rtl, maxW: W - 160 });
-  text(ctx, spec.footer, W / 2, 1230, 26, { weight: 600, color: 'rgba(228,204,154,.85)', maxW: W - 160 });
+  text(ctx, spec.footer, W / 2, 1230, 26, { weight: 600, color: 'rgba(215,183,123,.85)', maxW: W - 160 });
   return cv;
 }
 
