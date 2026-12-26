@@ -41,7 +41,7 @@ export default function NumberCard({ n, view = 'grid' }: { n: PlateNumber; view?
         <div className="row">
           <div className="price num">
             {sold ? (n.soldPriceDisclosed && n.soldPrice ? formatPrice(n.soldPrice, lang) : p.sold.priceHidden) : formatPrice(n.price, lang)}
-            <small>{sold ? t.status.sold : n.negotiable ? t.common.negotiable : t.common.fixed}</small>
+            <small>{sold ? t.status.sold : n.price == null ? '' : n.negotiable ? t.common.negotiable : t.common.fixed}</small>
           </div>
           <SellerTag n={n} />
         </div>

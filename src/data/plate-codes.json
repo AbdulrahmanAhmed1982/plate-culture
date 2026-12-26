@@ -1,0 +1,18 @@
+{
+  "_notice": "Codes offered in search and forms, per emirate. NOT confirmed by the traffic authorities: compiled from public references. Confirm each list with the emirate's licensing authority before the first real listing, then set officiallyConfirmed to true and update reviewedAt.",
+  "reviewedAt": "2026-12-26",
+  "officiallyConfirmed": false,
+  "sources": [
+    "https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_the_United_Arab_Emirates",
+    "https://www.numbers.ae"
+  ],
+  "codes": {
+    "dubai": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "BB", "CC", "DD", "EE"],
+    "abu-dhabi": ["1", "2", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "50"],
+    "sharjah": ["1", "2", "3", "4", "5"],
+    "ajman": ["A", "B", "C", "D", "E", "H"],
+    "ras-al-khaimah": ["A", "C", "D", "I", "K", "M", "N", "S", "V", "Y"],
+    "fujairah": ["A", "B", "C", "D", "E", "F", "G", "H", "K", "M", "P", "R", "S", "T"],
+    "umm-al-quwain": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "X"]
+  }
+}

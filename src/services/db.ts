@@ -39,7 +39,7 @@ export interface MemberListing {
   number: string;
   emirate: EmirateId;
   category: CategoryId;
-  price: number;
+  price: number | null; // null = price on request
   negotiable: boolean;
   description: string;
   status: MemberListingStatus;
@@ -48,7 +48,7 @@ export interface MemberListing {
   ownerConfirmed: boolean; // owner declared ownership / authority to sell
   createdAt: string;
   updatedAt: string;
-  priceHistory: { price: number; at: string }[];
+  priceHistory: { price: number | null; at: string }[];
   soldPrice?: number | null;
   soldPriceDisclosed?: boolean;
   adminNote?: string;
@@ -58,7 +58,7 @@ export interface MemberListing {
 export interface ListingOverride {
   status?: MemberListingStatus;
   featured?: boolean;
-  price?: number;
+  price?: number | null;
   soldPrice?: number | null;
   soldPriceDisclosed?: boolean;
 }

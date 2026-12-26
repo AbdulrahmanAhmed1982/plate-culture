@@ -14,6 +14,7 @@ import NumberCard, { SellerTag } from '../components/NumberCard';
 import ConciergeForm from '../components/ConciergeForm';
 import Plate from '../components/Plate';
 import StatusBadge from '../components/StatusBadge';
+import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 import Reveal, { stagger } from '../components/Reveal';
 import NotFound from './NotFound';
@@ -65,7 +66,7 @@ export function Valuation() {
             <div className="field"><label htmlFor="v-em">{V.emirate}</label>
               <select id="v-em" className="select" value={f.emirate} onChange={(e) => setF({ ...f, emirate: e.target.value as EmirateId })}>{EMIRATES.map((x) => <option key={x} value={x}>{t.emirates[x]}</option>)}</select></div>
             <div className="grid-2">
-              <div className="field"><label htmlFor="v-code">{V.code}</label><input id="v-code" className="input ltr-input" maxLength={3} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} /></div>
+              <div className="field"><label htmlFor="v-code">{V.code}</label><CodeSelect id="v-code" emirate={f.emirate} value={f.code} onChange={(code) => setF({ ...f, code })} empty={p.codes.none} data-testid="v-code" /></div>
               <div className="field"><label htmlFor="v-num">{V.number}</label><input id="v-num" className="input ltr-input num" inputMode="numeric" maxLength={5} value={f.number} onChange={(e) => setF({ ...f, number: toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 5) })} data-testid="v-number" /></div>
             </div>
             <div className="val-preview"><Plate code={f.code || '·'} number={f.number || '0000'} emirate={f.emirate} /></div>
@@ -133,7 +134,7 @@ export function Compare() {
                   <tbody>
                     <tr><th scope="row">{C.rows.price}</th>{items.map((n) => <td key={n.id} className="num strong">{formatPrice(n.price, lang)}</td>)}</tr>
                     <tr><th scope="row">{C.rows.emirate}</th>{items.map((n) => <td key={n.id}>{t.emirates[n.emirate]}</td>)}</tr>
-                    <tr><th scope="row">{C.rows.code}</th>{items.map((n) => <td key={n.id} className="ltr">{n.code}</td>)}</tr>
+                    <tr><th scope="row">{C.rows.code}</th>{items.map((n) => <td key={n.id} className="ltr">{n.code || '—'}</td>)}</tr>
                     <tr><th scope="row">{C.rows.digits}</th>{items.map((n) => <td key={n.id} className="num">{n.number.length}</td>)}</tr>
                     <tr><th scope="row">{C.rows.pattern}</th>{items.map((n) => <td key={n.id}>{analyze(n.number).map((x) => t.identity.traits[x].t).join(' · ')}</td>)}</tr>
                     <tr><th scope="row">{C.rows.status}</th>{items.map((n) => <td key={n.id}><StatusBadge status={n.status} /></td>)}</tr>

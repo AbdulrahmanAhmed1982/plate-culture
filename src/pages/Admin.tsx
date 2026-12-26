@@ -9,6 +9,7 @@ import { adminSetListing, adminSetUser, allListings, decideVerification, setInqu
 import { plateLabel } from '../data/catalog';
 import type { PlateNumber } from '../data/types';
 import { formatDate, formatPrice } from '../utils/format';
+import { isPositivePrice } from '../utils/validation';
 import Icon, { type IconName } from '../components/Icon';
 import Counter from '../components/Counter';
 import Modal from '../components/Modal';
@@ -160,7 +161,7 @@ function Listings() {
                   {(st === 'suspended' || st === 'rejected' || st === 'sold') && <button type="button" className="btn-link" onClick={() => set(n.id, { status: 'available' })} data-testid="restore">{A.restore}</button>}
                   <button type="button" className="btn-link" onClick={() => set(n.id, { featured: !n.featured })} data-testid="feature">{n.featured ? A.unfeature : A.feature}</button>
                   {member && <button type="button" className="btn-link" onClick={() => set(n.id, { verified: !ml?.verified })}>{ml?.verified ? A.unverify : A.verify}</button>}
-                  <button type="button" className="btn-link" onClick={() => { const v = window.prompt(A.edit, String(n.price)); const num = Number(v); if (v && Number.isFinite(num) && num >= 100) set(n.id, { price: Math.round(num) }); }}>{A.edit}</button>
+                  <button type="button" className="btn-link" onClick={() => { const v = (window.prompt(A.pricePrompt, n.price == null ? 'poa' : String(n.price)) ?? '').trim(); if (/^poa$/i.test(v)) set(n.id, { price: null }); else if (isPositivePrice(v)) set(n.id, { price: Math.round(Number(v.replace(/,/g, ''))) }); }}>{A.edit}</button>
                 </td>
               </tr>
             );

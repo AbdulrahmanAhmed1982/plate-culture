@@ -28,7 +28,7 @@ const numbers = allNumbers.filter((n) => n.status !== 'pending-review' && n.owne
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `{${k}}`);
-const price = (n) => `${new Intl.NumberFormat('en-US').format(n)} درهم`;
+const price = (n) => n == null ? 'عند الطلب' : `${new Intl.NumberFormat('en-US').format(n)} درهم`;
 
 const pages = [
   { path: '/', m: ar.meta.home, priority: '1.0' },

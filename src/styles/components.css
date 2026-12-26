@@ -185,6 +185,7 @@ html[lang='ar'] .eyebrow { letter-spacing: 0; font-size: .9rem; }
 .textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
 .select { padding-inline-end: 2.6rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23101923'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 18px; background-position: right 1rem center; }
 [dir='rtl'] .select { background-position: left 1rem center; }
+.input:disabled, .select:disabled { background-color: #f1f2f4; color: var(--muted); cursor: not-allowed; }
 .input:hover, .select:hover, .textarea:hover { border-color: #aeb6c0; }
 .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(200,166,106,.22); }
 .input[aria-invalid='true'], .select[aria-invalid='true'], .textarea[aria-invalid='true'] { border-color: var(--danger); }

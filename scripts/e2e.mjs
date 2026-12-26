@@ -110,7 +110,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   check('sort low→high within filter', ids.join() === 'pc-001,pc-016', ids.join());
   await page.select('[data-testid=sort]', 'price-desc');
   await sleep(150);
-  check('sort high→low', (await page.$$eval('[data-testid=number-card]', (els) => els.map((e) => e.dataset.id))).join() === 'pc-016,pc-001');
+  check('price on request stays last when sorting high→low', (await page.$$eval('[data-testid=number-card]', (els) => els.map((e) => e.dataset.id))).join() === 'pc-001,pc-016');
   const url = page.url();
   await go(page, url.replace(BASE, ''));
   check('filters restored from shared URL', (await count(page)) === 2, url);
@@ -186,9 +186,11 @@ for (const vp of Object.keys(VIEWPORTS)) {
   check('empty submit shows errors & summary', errs >= 8 && !!(await page.$('[data-testid=err-summary]')), `${errs} invalid fields`);
   await page.type('#fullName', 'Demo Tester');
   await page.type('#mobile', '0501234567');
-  await page.type('#plateCode', 'b');
-  await page.type('#plateNumber', '12345');
+  check('code waits for the emirate', await page.$eval('#plateCode', (e) => e.disabled));
   await page.select('#emirate', 'sharjah');
+  check('Sharjah offers only its own codes', (await page.$$eval('#plateCode option', (o) => o.map((x) => x.value).filter(Boolean).join())) === '1,2,3,4,5');
+  await page.select('#plateCode', '3');
+  await page.type('#plateNumber', '12345');
   await page.select('#category', 'pattern');
   await page.type('#price', '15000');
   await page.click('input[name=negotiable][value=yes]');
@@ -209,7 +211,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   const successText = success ? await text(page, '[data-testid=list-success]') : '';
   check('valid submission shows success with honest local-only message', !!success && successText.includes('this device only') && successText.includes('pending review'), successText.slice(0, 80));
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pc.submissions.v1') || '[]'));
-  check('submission saved to local storage with all fields', stored.length === 1 && stored[0].data.plateNumber === '12345' && stored[0].data.plateCode === 'B' && stored[0].data.whatsapp === '+971 50 123 4567' && stored[0].delivery === 'local-only', JSON.stringify(stored[0]?.data));
+  check('submission saved to local storage with all fields', stored.length === 1 && stored[0].data.plateNumber === '12345' && stored[0].data.plateCode === '3' && stored[0].data.whatsapp === '+971 50 123 4567' && stored[0].delivery === 'local-only', JSON.stringify(stored[0]?.data));
   await go(page, '/demo/submissions?lang=en');
   check('submission retrievable on /demo/submissions', (await page.$$('[data-testid=sub-item]')).length === 1);
   await page.close();
@@ -251,7 +253,7 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await sleep(150);
   check('trait Sequential → 1 (1234)', (await count(page)) === 1);
   await go(page, '/numbers?lang=en');
-  await page.type('[data-testid=code-input]', 'a');
+  await page.select('[data-testid=code-input]', 'A');
   await sleep(200);
   check('plate code filter A → 2', (await count(page)) === 2);
   await page.type('[data-testid=pattern-input]', '7#');
@@ -353,8 +355,11 @@ for (const vp of Object.keys(VIEWPORTS)) {
   const page = await newPage('desktop');
   await go(page, '/studio?lang=en');
   await retype(page, '[data-testid=studio-number]', '1234');
-  await retype(page, '[data-testid=studio-code]', 'k');
+  await page.select('[data-testid=studio-emirate]', 'sharjah');
+  await sleep(150);
+  check('studio clears a code the new emirate does not use', (await page.$eval('[data-testid=studio-code]', (e) => e.value)) === '' && !!(await page.$('[data-testid=code-dropped]')));
   await page.select('[data-testid=studio-emirate]', 'fujairah');
+  await page.select('[data-testid=studio-code]', 'K');
   await page.click('[data-testid=studio-style-midnight]');
   await sleep(200);
   const st = await page.evaluate(() => ({ digits: document.querySelector('.studio-plate .digits').textContent, code: document.querySelector('.studio-plate .code').textContent, cls: document.querySelector('.studio-plate').className, trait: [...document.querySelectorAll('[data-trait]')].map((e) => e.dataset.trait).join() }));
@@ -448,9 +453,15 @@ for (const vp of Object.keys(VIEWPORTS)) {
   const cols = await page.$$eval('[data-testid=compare-table] thead th', (e) => e.length).catch(() => 0);
   check('compare holds max 3 plates', cols > 0 && cols <= 4, `${cols} header cells`);
 
+  // Price on request
+  await go(page, '/numbers/pc-016?lang=en');
+  check('detail page shows “Price on request”', (await text(page, '[data-testid=price]')) === 'Price on request');
+  await go(page, '/numbers?lang=en&min=1');
+  check('a price range leaves out “price on request”', !(await page.$$eval('[data-testid=number-card]', (e) => e.some((x) => x.textContent.includes('11111')))));
+
   // Valuation (indicative, from comparable asking prices only)
   await go(page, '/valuation?lang=en');
-  await page.type('#v-code', 'A');
+  await page.select('#v-code', 'A');
   await page.type('#v-num', '9999');
   await tap(page, '[data-testid=v-submit]');
   await sleep(400);
@@ -522,9 +533,10 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await sleep(1500);
   await page.screenshot({ path: '.e2e/shots/v1-seller-dashboard.png', fullPage: true });
   await go(page, '/account?tab=add&lang=en');
-  await fill('[data-testid=lf-code]', 'K');
-  await page.type('[data-testid=lf-number]', '4242');
+  await page.waitForSelector('[data-testid=lf-emirate]', { timeout: 8000 });
   await page.select('[data-testid=lf-emirate]', 'dubai');
+  await page.select('[data-testid=lf-code]', 'K');
+  await page.type('[data-testid=lf-number]', '4242');
   await page.select('[data-testid=lf-category]', 'pattern').catch(() => {});
   await page.type('[data-testid=lf-price]', '42000');
   await tap(page, '[data-testid=lf-confirm]');
@@ -621,7 +633,9 @@ for (const vp of Object.keys(VIEWPORTS)) {
 // 9. Static pre-rendered HTML (SEO)
 {
   const html = await (await fetch(BASE + '/numbers/pc-003/')).text();
-  check('pre-rendered page has its own title/description/OG', html.includes('<title>S 888 · الشارقة') && html.includes('og:title') && html.includes('rel="canonical"'));
+  check('pre-rendered page has its own title/description/OG', html.includes('<title>3 888 · الشارقة') && html.includes('og:title') && html.includes('rel="canonical"'));
+  const poa = await (await fetch(BASE + '/numbers/pc-016/')).text();
+  check('price on request is written in words in the page description', poa.includes('السعر المطلوب عند الطلب') && !poa.includes('null'));
   const sm = await (await fetch(BASE + '/sitemap.xml')).text();
   const urls = (sm.match(/<url>/g) || []).length;
   check('sitemap lists 46 URLs (no pending listing, no account/admin pages)', urls === 46 && !sm.includes('pc-023') && !sm.includes('/account') && !sm.includes('/admin') && !sm.includes('/login'), `${urls} urls`);

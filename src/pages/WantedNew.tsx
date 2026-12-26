@@ -11,6 +11,7 @@ import { submit } from '../services/submissions';
 import { addLocalWanted } from '../services/wantedLocal';
 import FormField, { aria } from '../components/FormField';
 import WantedCard from '../components/WantedCard';
+import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 
 type Method = 'whatsapp' | 'call' | 'email';
@@ -23,7 +24,7 @@ type Errors = Partial<Record<keyof Form, string>>;
 const toNum = (s: string) => (s.trim() ? Number(s.replace(/,/g, '')) : null);
 
 export default function WantedNew() {
-  const { t, lang } = useI18n();
+  const { t, p, lang } = useI18n();
   useSeo(t.meta.wantedNew.title, t.meta.wantedNew.desc);
   const [params] = useSearchParams();
   const initial: Form = useMemo(() => ({
@@ -47,7 +48,7 @@ export default function WantedNew() {
     if (v.displayName.trim().length < 2) e.displayName = W.errors.displayName;
     if (!v.mobile.trim()) e.mobile = E.required; else if (!isUaeMobile(v.mobile)) e.mobile = E.mobile;
     if (!v.sameAsMobile) { if (!v.whatsapp.trim()) e.whatsapp = E.required; else if (!isUaeMobile(v.whatsapp)) e.whatsapp = E.mobile; }
-    if (!isPlateCode(v.code)) e.code = E.plateCode;
+    if (!isPlateCode(v.code, v.emirate)) e.code = E.plateCode;
     if (v.pattern.trim() && !normalisePattern(v.pattern)) e.pattern = W.errors.pattern;
     if (v.budgetMin.trim() && !isPositivePrice(v.budgetMin)) e.budgetMin = W.errors.budget;
     if (v.budgetMax.trim() && !isPositivePrice(v.budgetMax)) e.budgetMax = W.errors.budget;
@@ -69,7 +70,7 @@ export default function WantedNew() {
   // Live preview of the request as it would appear (and how many listings match it now)
   const previewReq: WantedRequest = {
     id: 'preview', displayName: { en: f.displayName || '—', ar: f.displayName || '—' }, emirate: f.emirate,
-    code: isPlateCode(f.code) ? f.code : '', pattern: normalisePattern(f.pattern),
+    code: isPlateCode(f.code, f.emirate) ? f.code : '', pattern: normalisePattern(f.pattern),
     budgetMin: isPositivePrice(f.budgetMin) ? toNum(f.budgetMin) : null, budgetMax: isPositivePrice(f.budgetMax) ? toNum(f.budgetMax) : null,
     description: { en: '', ar: '' }, preferredContact: 'whatsapp', createdAt: new Date().toISOString().slice(0, 10), status: 'pending-review', local: true,
   };
@@ -155,7 +156,7 @@ export default function WantedNew() {
                     </select>
                   </FormField>
                   <FormField id="w-code" label={W.fields.code} error={errors.code} optional={t.common.optional}>
-                    <input className="input ltr-input" maxLength={3} autoCapitalize="characters" placeholder={W.placeholders.code} value={f.code} onChange={(e) => set('code', e.target.value.toUpperCase())} {...aria('w-code', errors.code)} />
+                    <CodeSelect emirate={f.emirate} value={f.code} onChange={(v) => set('code', v)} empty={p.common.any} {...aria('w-code', errors.code)} />
                   </FormField>
                 </div>
                 <FormField id="w-pattern" label={W.fields.pattern} error={errors.pattern} hint={W.hints.pattern} optional={t.common.optional}>

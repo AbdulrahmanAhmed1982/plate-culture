@@ -8,6 +8,7 @@ import { isEmail, isPlateCode, isPlateNumber, isPositivePrice, isUaeMobile } fro
 import { submit } from '../services/submissions';
 import FormField, { aria } from '../components/FormField';
 import Plate from '../components/Plate';
+import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 import { useAuth, can } from '../services/auth';
 
@@ -15,12 +16,12 @@ type Method = 'whatsapp' | 'call' | 'email';
 interface Form {
   fullName: string; mobile: string; whatsapp: string; sameAsMobile: boolean;
   plateCode: string; plateNumber: string; emirate: EmirateId | ''; category: CategoryId | '';
-  price: string; negotiable: 'yes' | 'no' | ''; details: string; contactMethod: Method | ''; email: string;
+  price: string; onRequest: boolean; negotiable: 'yes' | 'no' | ''; details: string; contactMethod: Method | ''; email: string;
   authority: boolean; consent: boolean; terms: boolean;
 }
 const EMPTY: Form = {
   fullName: '', mobile: '', whatsapp: '', sameAsMobile: true, plateCode: '', plateNumber: '', emirate: '', category: '',
-  price: '', negotiable: '', details: '', contactMethod: '', email: '', authority: false, consent: false, terms: false,
+  price: '', onRequest: false, negotiable: '', details: '', contactMethod: '', email: '', authority: false, consent: false, terms: false,
 };
 type Errors = Partial<Record<keyof Form, string>>;
 
@@ -42,11 +43,11 @@ export default function ListYourNumber() {
     if (v.fullName.trim().length < 3) e.fullName = E.fullName;
     if (!v.mobile.trim()) e.mobile = E.required; else if (!isUaeMobile(v.mobile)) e.mobile = E.mobile;
     if (!v.sameAsMobile) { if (!v.whatsapp.trim()) e.whatsapp = E.required; else if (!isUaeMobile(v.whatsapp)) e.whatsapp = E.mobile; }
-    if (!isPlateCode(v.plateCode)) e.plateCode = E.plateCode;
+    if (!isPlateCode(v.plateCode, v.emirate)) e.plateCode = E.plateCode;
     if (!v.plateNumber.trim()) e.plateNumber = E.required; else if (!isPlateNumber(v.plateNumber)) e.plateNumber = E.plateNumber;
     if (!v.emirate) e.emirate = E.required;
     if (!v.category) e.category = E.required;
-    if (!v.price.trim()) e.price = E.required; else if (!isPositivePrice(v.price)) e.price = E.price;
+    if (v.onRequest) { /* no price needed */ } else if (!v.price.trim()) e.price = E.required; else if (!isPositivePrice(v.price)) e.price = E.price;
     if (!v.negotiable) e.negotiable = E.required;
     if (!v.contactMethod) e.contactMethod = E.required;
     if (v.contactMethod === 'email' && !v.email.trim()) e.email = E.required;
@@ -80,7 +81,7 @@ export default function ListYourNumber() {
     const payload = {
       fullName: f.fullName.trim(), mobile: f.mobile.trim(), whatsapp: f.sameAsMobile ? f.mobile.trim() : f.whatsapp.trim(),
       plateCode: f.plateCode.trim().toUpperCase(), plateNumber: f.plateNumber.trim(), emirate: f.emirate, category: f.category,
-      expectedPrice: Number(f.price.replace(/,/g, '')), negotiable: f.negotiable === 'yes', additionalDetails: f.details.trim(),
+      expectedPrice: f.onRequest ? null : Number(f.price.replace(/,/g, '')), priceOnRequest: f.onRequest, negotiable: f.negotiable === 'yes', additionalDetails: f.details.trim(),
       preferredContact: f.contactMethod, email: f.email.trim(), confirmedAuthority: f.authority, consentToContact: f.consent, consentToPublishAfterReview: f.terms, status: 'pending-review',
     };
     const res = await submit('listing', payload, lang);
@@ -173,14 +174,6 @@ export default function ListYourNumber() {
 
               <div className="form-section">
                 <h2><span className="no">2</span>{t.list.sections.plate}</h2>
-                <div className="grid-plate">
-                  <FormField id="plateCode" label={t.list.fields.plateCode} error={errors.plateCode} optional={t.common.optional}>
-                    <input className="input ltr-input" autoCapitalize="characters" maxLength={3} placeholder={t.list.placeholders.plateCode} value={f.plateCode} onChange={(e) => set('plateCode', e.target.value.toUpperCase())} {...aria('plateCode', errors.plateCode)} />
-                  </FormField>
-                  <FormField id="plateNumber" label={t.list.fields.plateNumber} error={errors.plateNumber} hint={t.list.hints.plateNumber}>
-                    <input className="input ltr-input num" inputMode="numeric" maxLength={5} placeholder={t.list.placeholders.plateNumber} value={f.plateNumber} onChange={(e) => set('plateNumber', e.target.value.replace(/[^\d\u0660-\u0669]/g, ''))} {...aria('plateNumber', errors.plateNumber, t.list.hints.plateNumber)} />
-                  </FormField>
-                </div>
                 <div className="grid-2">
                   <FormField id="emirate" label={t.list.fields.emirate} error={errors.emirate}>
                     <select className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value as EmirateId)} {...aria('emirate', errors.emirate)}>
@@ -195,9 +188,18 @@ export default function ListYourNumber() {
                     </select>
                   </FormField>
                 </div>
+                <div className="grid-plate">
+                  <FormField id="plateCode" label={t.list.fields.plateCode} error={errors.plateCode} hint={t.list.hints.plateCode} optional={t.common.optional}>
+                    <CodeSelect emirate={f.emirate} needsEmirate value={f.plateCode} onChange={(v) => set('plateCode', v)} empty={p.codes.none} {...aria('plateCode', errors.plateCode, t.list.hints.plateCode)} />
+                  </FormField>
+                  <FormField id="plateNumber" label={t.list.fields.plateNumber} error={errors.plateNumber} hint={t.list.hints.plateNumber}>
+                    <input className="input ltr-input num" inputMode="numeric" maxLength={5} placeholder={t.list.placeholders.plateNumber} value={f.plateNumber} onChange={(e) => set('plateNumber', e.target.value.replace(/[^\d\u0660-\u0669]/g, ''))} {...aria('plateNumber', errors.plateNumber, t.list.hints.plateNumber)} />
+                  </FormField>
+                </div>
                 <div className="grid-2">
                   <FormField id="price" label={t.list.fields.price} error={errors.price}>
-                    <input className="input ltr-input num" inputMode="numeric" placeholder={t.list.placeholders.price} value={f.price} onChange={(e) => set('price', e.target.value.replace(/[^\d,]/g, ''))} {...aria('price', errors.price)} />
+                    <input className="input ltr-input num" inputMode="numeric" placeholder={t.list.placeholders.price} value={f.onRequest ? '' : f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value.replace(/[^\d,]/g, ''))} {...aria('price', errors.price)} />
+                    <label className="check"><input type="checkbox" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} data-testid="price-on-request" /><span>{p.codes.priceOnRequest}</span></label>
                   </FormField>
                   <div className="field">
                     <span className="label" id="neg-label">{t.list.fields.negotiable}</span>
@@ -259,7 +261,7 @@ export default function ListYourNumber() {
 
         <aside className="aside-stack">
           <div className="preview-box" aria-hidden="true">
-            <Plate code={f.plateCode || 'A'} number={f.plateNumber || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} />
+            <Plate code={f.plateCode || (f.emirate ? '' : 'A')} number={f.plateNumber || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} />
             <span className="cap">{lang === 'ar' ? 'معاينة شكل الرقم' : 'Live preview'}</span>
           </div>
           <div className="notice"><Icon name="lock" /><span>{t.list.noDocs}</span></div>

@@ -12,6 +12,7 @@ import { submit } from '../services/submissions';
 import WantedCard from '../components/WantedCard';
 import Modal from '../components/Modal';
 import FormField, { aria } from '../components/FormField';
+import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 
 const BUDGETS = [null, 10000, 25000, 50000, 100000] as const;
@@ -112,11 +113,12 @@ export default function Wanted() {
 }
 
 function OfferForm({ w, onClose, lang }: { w: WantedRequest; onClose: () => void; lang: 'en' | 'ar' }) {
-  const { t } = useI18n();
+  const { t, p } = useI18n();
   const suggested = listingsFor(w, NUMBERS).map((x) => x.n);
   const others = NUMBERS.filter((n) => n.status !== 'sold' && !suggested.includes(n));
   const [mode, setMode] = useState<'listed' | 'own'>(suggested.length ? 'listed' : 'own');
   const [pick, setPick] = useState(suggested[0]?.id ?? '');
+  const [em, setEm] = useState<EmirateId | ''>(w.emirate === 'any' ? '' : w.emirate);
   const [code, setCode] = useState('');
   const [num, setNum] = useState('');
   const [name, setName] = useState('');
@@ -131,7 +133,8 @@ function OfferForm({ w, onClose, lang }: { w: WantedRequest; onClose: () => void
     const er: Record<string, string> = {};
     if (mode === 'listed' && !pick) er.pick = t.wanted.errors.pick;
     if (mode === 'own') {
-      if (!isPlateCode(code)) er.code = t.list.errors.plateCode;
+      if (!em) er.em = t.list.errors.required;
+      if (!isPlateCode(code, em)) er.code = t.list.errors.plateCode;
       if (!isPlateNumber(num)) er.num = t.list.errors.plateNumber;
       if (name.trim().length < 2) er.name = t.wantedForm.errors.displayName;
       if (!isUaeMobile(phone)) er.phone = t.list.errors.mobile;
@@ -142,7 +145,7 @@ function OfferForm({ w, onClose, lang }: { w: WantedRequest; onClose: () => void
     if (Object.keys(er).length) return;
     const res = await submit('offer', {
       requestRef: wantedRef(w),
-      ...(mode === 'listed' ? { listingRef: pick.toUpperCase() } : { plateCode: code.toUpperCase(), plateNumber: num, name: name.trim(), mobile: phone.trim(), askingPrice: price ? Number(price.replace(/,/g, '')) : null }),
+      ...(mode === 'listed' ? { listingRef: pick.toUpperCase() } : { emirate: em, plateCode: code, plateNumber: num, name: name.trim(), mobile: phone.trim(), askingPrice: price ? Number(price.replace(/,/g, '')) : null }),
       consent: true,
     }, lang);
     if (res.ok) setDone(res.id);
@@ -177,9 +180,17 @@ function OfferForm({ w, onClose, lang }: { w: WantedRequest; onClose: () => void
         </FormField>
       ) : (
         <>
+          {w.emirate === 'any' && (
+            <FormField id="offer-emirate" label={t.list.fields.emirate} error={errors.em}>
+              <select className="select" value={em} onChange={(e) => setEm(e.target.value as EmirateId | '')} {...aria('offer-emirate', errors.em)}>
+                <option value="">{t.list.placeholders.select}</option>
+                {EMIRATES.map((x) => <option key={x} value={x}>{t.emirates[x]}</option>)}
+              </select>
+            </FormField>
+          )}
           <div className="grid-plate">
             <FormField id="offer-code" label={t.list.fields.plateCode} error={errors.code} optional={t.common.optional}>
-              <input className="input ltr-input" maxLength={3} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} {...aria('offer-code', errors.code)} />
+              <CodeSelect emirate={em} needsEmirate value={code} onChange={setCode} empty={p.codes.none} {...aria('offer-code', errors.code)} />
             </FormField>
             <FormField id="offer-num" label={t.list.fields.plateNumber} error={errors.num}>
               <input className="input ltr-input num" inputMode="numeric" maxLength={5} value={num} onChange={(e) => setNum(e.target.value.replace(/[^\d\u0660-\u0669]/g, ''))} {...aria('offer-num', errors.num)} />

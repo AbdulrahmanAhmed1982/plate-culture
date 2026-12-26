@@ -6,6 +6,9 @@
 import { useMemo } from 'react';
 import { ALL_NUMBERS, CATEGORIES, EMIRATES, STATUSES } from '../data/catalog';
 import type { CategoryId, EmirateId, PlateNumber } from '../data/types';
+import { isRegisteredCode } from '../data/plateCodes';
+import { formatPriceInline } from '../utils/format';
+import { isPriceInRange } from '../utils/validation';
 import { applyFilters, filtersFromParams } from '../utils/filters';
 import { analyze, SEARCH_TRAITS, type TraitId } from '../utils/identity';
 import {
@@ -45,7 +48,7 @@ export function allListings(d: DB): PlateNumber[] {
       status: o.status && !HIDDEN.includes(o.status) ? (o.status as PlateNumber['status']) : o.status ? 'pending-review' : base.status,
       suspended: o.status === 'suspended' || o.status === 'rejected',
       featured: o.featured ?? base.featured,
-      price: o.price ?? base.price,
+      price: o.price !== undefined ? o.price : base.price,
       soldPrice: o.soldPrice ?? null,
       soldPriceDisclosed: !!o.soldPriceDisclosed,
     };
@@ -158,20 +161,22 @@ export function toggleFavorite(userId: string, listingId: string): boolean {
 /* ------------------------------------------------------------------ member listings */
 
 export interface ListingInput {
-  code: string; number: string; emirate: EmirateId; category: CategoryId; price: number; negotiable: boolean; description: string; ownerConfirmed: boolean;
+  code: string; number: string; emirate: EmirateId; category: CategoryId; price: number | null; negotiable: boolean; description: string; ownerConfirmed: boolean;
 }
 
-export const validCode = (s: string) => /^[A-Z0-9]{1,3}$/.test(s);
 export const validNumber = (s: string) => /^[0-9]{1,5}$/.test(s);
 
-export function sanitizeListing(i: ListingInput): ListingInput | null {
+/** `current` lets the owner edit an older listing whose unchanged code is not in the registry. */
+export function sanitizeListing(i: ListingInput, current?: Pick<ListingInput, 'code' | 'emirate'>): ListingInput | null {
   // Validate the full value: never truncate a too-long code or number into a different, valid-looking plate.
   const code = clean(i.code, 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const number = clean(i.number, 20).replace(/\D/g, '');
-  if (!validCode(code) || !validNumber(number)) return null;
+  if (!validNumber(number)) return null;
   if (!EMIRATES.includes(i.emirate) || !CATEGORIES.includes(i.category)) return null;
-  const price = Math.round(Number(i.price));
-  if (!Number.isFinite(price) || price < 100 || price > 500_000_000) return null;
+  const unchanged = current?.code === code && current.emirate === i.emirate;
+  if (!unchanged && !isRegisteredCode(code, i.emirate)) return null;
+  const price = i.price === null ? null : Math.round(Number(i.price)); // null = price on request
+  if (price !== null && !isPriceInRange(price)) return null;
   return { code, number, emirate: i.emirate, category: i.category, price, negotiable: !!i.negotiable, description: clean(i.description, 800), ownerConfirmed: !!i.ownerConfirmed };
 }
 
@@ -198,7 +203,7 @@ export function editListing(actor: User, id: string, patch: Partial<ListingInput
   const d0 = getDB();
   const m = d0.listings.find((x) => x.id === id);
   if (!m || !(actor.role === 'admin' || actor.id === m.ownerId)) return false;
-  const v = sanitizeListing({ ...m, ...patch } as ListingInput);
+  const v = sanitizeListing({ ...m, ...patch } as ListingInput, m);
   if (!v) return false;
   update((d) => {
     const x = d.listings.find((y) => y.id === id)!;
@@ -209,7 +214,7 @@ export function editListing(actor: User, id: string, patch: Partial<ListingInput
       x.priceHistory.push({ price: v.price, at: nowIso() });
       d.favorites.filter((f) => f.listingId === id).forEach((f) => pushNotif(d, f.userId, 'price',
         { en: `Price update: ${label(x)}`, ar: `تحديث السعر: ${label(x)}` },
-        { en: `The asking price is now AED ${v.price.toLocaleString('en-US')}.`, ar: `السعر المطلوب الآن ${v.price.toLocaleString('en-US')} درهم.` }, `/numbers/${id}`));
+        { en: `The asking price is now ${formatPriceInline(v.price, 'en')}.`, ar: `السعر المطلوب الآن ${formatPriceInline(v.price, 'ar')}.` }, `/numbers/${id}`));
     }
     if (identityChanged && actor.role !== 'admin') { x.status = 'pending-review'; x.verified = false; }
   });
@@ -234,7 +239,7 @@ export function deleteListing(actor: User, id: string) {
 }
 
 /** Admin moderation — works for sample listings (via overrides) and member listings. */
-export function adminSetListing(actor: User, id: string, patch: { status?: MemberListingStatus; featured?: boolean; verified?: boolean; price?: number; soldPrice?: number | null; soldPriceDisclosed?: boolean; adminNote?: string }) {
+export function adminSetListing(actor: User, id: string, patch: { status?: MemberListingStatus; featured?: boolean; verified?: boolean; price?: number | null; soldPrice?: number | null; soldPriceDisclosed?: boolean; adminNote?: string }) {
   if (actor.role !== 'admin') return;
   update((d) => {
     const m = d.listings.find((x) => x.id === id);
@@ -411,6 +416,9 @@ export interface Valuation {
   transactionsUsed: number; // verified sale prices used (only disclosed, real sales)
 }
 
+/** Disclosed sale price, else the asking price; null when the price is on request. */
+const knownPrice = (n: PlateNumber) => (n.status === 'sold' && n.soldPriceDisclosed && n.soldPrice ? n.soldPrice : n.price);
+
 /**
  * Indicative valuation from COMPARABLE ASKING PRICES on this platform, plus disclosed sale prices
  * when they exist. Never invents prices. Fewer than 3 comparables → low confidence; none → unavailable.
@@ -418,7 +426,7 @@ export interface Valuation {
 export function valuate(all: PlateNumber[], emirate: EmirateId, code: string, number: string): Valuation {
   const traits = analyze(number);
   const comps = all
-    .filter((n) => n.number.length === number.length && !(n.code === code && n.number === number && n.emirate === emirate))
+    .filter((n) => knownPrice(n) != null && n.number.length === number.length && !(n.code === code && n.number === number && n.emirate === emirate))
     .map((n) => {
       const tr = analyze(n.number);
       const shared = traits.filter((x) => tr.includes(x) && x !== 'unique').length;
@@ -429,7 +437,7 @@ export function valuate(all: PlateNumber[], emirate: EmirateId, code: string, nu
     .sort((a, b) => b.score - a.score)
     .slice(0, 8)
     .map((x) => x.n);
-  const prices = comps.map((n) => (n.status === 'sold' && n.soldPriceDisclosed && n.soldPrice ? n.soldPrice : n.price)).sort((a, b) => a - b);
+  const prices = comps.map((n) => knownPrice(n)!).sort((a, b) => a - b);
   const tx = comps.filter((n) => n.status === 'sold' && n.soldPriceDisclosed && n.soldPrice).length;
   if (!prices.length) return { traits, comparables: [], low: null, mid: null, high: null, confidence: 'none', transactionsUsed: 0 };
   const q = (p: number) => prices[Math.min(prices.length - 1, Math.max(0, Math.round(p * (prices.length - 1))))];

@@ -25,10 +25,12 @@ import { I18nProvider } from './i18n';
 import { AuthProvider } from './services/auth';
 import App from './App';
 
+// useTransitions={false}: filter inputs are controlled by the URL, so navigation must update synchronously
+// (router v7 defers it by default, which drops characters while typing).
 // Preview builds (VITE_PREVIEW=1) run inside a sandboxed frame with no real URL paths, so routing stays in memory.
 const Router = import.meta.env.VITE_PREVIEW === '1'
-  ? ({ children }: { children: React.ReactNode }) => <MemoryRouter>{children}</MemoryRouter>
-  : ({ children }: { children: React.ReactNode }) => <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>{children}</BrowserRouter>;
+  ? ({ children }: { children: React.ReactNode }) => <MemoryRouter useTransitions={false}>{children}</MemoryRouter>
+  : ({ children }: { children: React.ReactNode }) => <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined} useTransitions={false}>{children}</BrowserRouter>;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

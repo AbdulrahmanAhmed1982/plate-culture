@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import CodeSelect from '../components/CodeSelect';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { useI18n, fmt } from '../i18n';
@@ -247,7 +248,7 @@ function Offers({ user }: { user: User }) {
         const n = map.get(o.listingId);
         return (
           <tr key={o.id}>
-            <td><Link to={`/numbers/${o.listingId}`} className="ltr">{n ? plateLabel(n) : o.listingId}</Link>{n && <div className="small muted">{p.common.aed} {n.price.toLocaleString('en-US')}</div>}</td>
+            <td><Link to={`/numbers/${o.listingId}`} className="ltr">{n ? plateLabel(n) : o.listingId}</Link>{n && <div className="small muted">{formatPrice(n.price, lang)}</div>}</td>
             <td className="num strong">{formatPrice(o.amount, lang)}</td>
             {incoming && <td>{users.find((u) => u.id === o.buyerId)?.name ?? '—'}{o.message && <div className="small muted">{o.message}</div>}</td>}
             <td><span className={`pill-st st-${o.status}`}>{A.offerStatus[o.status]}</span></td>
@@ -321,20 +322,20 @@ function ListingForm({ user, existing, onDone }: { user: User; existing?: Member
   const A = p.account.add;
   const [f, setF] = useState({
     code: existing?.code ?? '', number: existing?.number ?? '', emirate: (existing?.emirate ?? '') as EmirateId | '', category: (existing?.category ?? '') as CategoryId | '',
-    price: existing ? String(existing.price) : '', negotiable: existing?.negotiable ?? true, description: existing?.description ?? '', ownerConfirmed: !!existing,
+    price: existing?.price != null ? String(existing.price) : '', onRequest: existing ? existing.price == null : false, negotiable: existing?.negotiable ?? true, description: existing?.description ?? '', ownerConfirmed: !!existing,
   });
   const [err, setErr] = useState('');
   const [done, setDone] = useState('');
   const set = (k: keyof typeof f, v: string | boolean) => { setF((x) => ({ ...x, [k]: v })); setErr(''); };
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const input = { ...f, price: Number(f.price) } as unknown as ListingInput;
-    if (!sanitizeListing(input) || !f.ownerConfirmed) { setErr(A.invalid); return; }
+    const input = { ...f, price: f.onRequest ? null : Number(f.price) } as unknown as ListingInput;
+    if (!sanitizeListing(input, existing) || !f.ownerConfirmed) { setErr(A.invalid); return; }
     if (existing) { editListing(user, existing.id, input); onDone?.(); return; }
     const m = createListing(user, input);
     if (!m) { setErr(A.invalid); return; }
     setDone(m.id.toUpperCase());
-    setF({ code: '', number: '', emirate: '', category: '', price: '', negotiable: true, description: '', ownerConfirmed: false });
+    setF({ code: '', number: '', emirate: '', category: '', price: '', onRequest: false, negotiable: true, description: '', ownerConfirmed: false });
   }
   return (
     <form className="form-card listing-form" noValidate onSubmit={onSubmit} data-testid={existing ? 'edit-form' : 'add-form'}>
@@ -342,11 +343,12 @@ function ListingForm({ user, existing, onDone }: { user: User; existing?: Member
       {done && <p className="notice ok-note" role="status" data-testid="add-success"><Icon name="check" />{fmt(A.done, { ref: done })}</p>}
       <div className="lf-preview"><Plate code={f.code || '·'} number={f.number || '0000'} emirate={(f.emirate || 'dubai') as EmirateId} /></div>
       <div className="grid-2">
-        <div className="field"><label htmlFor="lf-code">{A.code}</label><input id="lf-code" className="input ltr-input" maxLength={3} value={f.code} onChange={(e) => set('code', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} data-testid="lf-code" /></div>
-        <div className="field"><label htmlFor="lf-num">{A.number}</label><input id="lf-num" className="input ltr-input num" inputMode="numeric" maxLength={5} value={f.number} onChange={(e) => set('number', toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 5))} data-testid="lf-number" /></div>
         <div className="field"><label htmlFor="lf-em">{A.emirate}</label><select id="lf-em" className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value)} data-testid="lf-emirate"><option value="">{A.choose}</option>{EMIRATES.map((x) => <option key={x} value={x}>{t.emirates[x]}</option>)}</select></div>
         <div className="field"><label htmlFor="lf-cat">{A.category}</label><select id="lf-cat" className="select" value={f.category} onChange={(e) => set('category', e.target.value)} data-testid="lf-category"><option value="">{A.choose}</option>{CATEGORIES.map((x) => <option key={x} value={x}>{t.categories[x]}</option>)}</select></div>
-        <div className="field"><label htmlFor="lf-price">{A.price}</label><input id="lf-price" className="input ltr-input num" inputMode="numeric" value={f.price} onChange={(e) => set('price', toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 10))} data-testid="lf-price" /></div>
+        <div className="field"><label htmlFor="lf-code">{A.code}</label><CodeSelect id="lf-code" emirate={f.emirate} needsEmirate value={f.code} onChange={(v) => set('code', v)} empty={A.choose} data-testid="lf-code" /></div>
+        <div className="field"><label htmlFor="lf-num">{A.number}</label><input id="lf-num" className="input ltr-input num" inputMode="numeric" maxLength={5} value={f.number} onChange={(e) => set('number', toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 5))} data-testid="lf-number" /></div>
+        <div className="field"><label htmlFor="lf-price">{A.price}</label><input id="lf-price" className="input ltr-input num" inputMode="numeric" value={f.onRequest ? '' : f.price} disabled={f.onRequest} onChange={(e) => set('price', toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 10))} data-testid="lf-price" />
+          <label className="check"><input type="checkbox" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} data-testid="lf-on-request" /><span>{p.codes.priceOnRequest}</span></label></div>
         <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={f.negotiable} onChange={(e) => set('negotiable', e.target.checked)} /><span>{A.negotiable}</span></label>
       </div>
       <div className="field"><label htmlFor="lf-desc">{A.desc}</label><textarea id="lf-desc" className="textarea" maxLength={800} value={f.description} onChange={(e) => set('description', e.target.value)} /></div>
@@ -437,7 +439,7 @@ function Bulk({ user }: { user: User }) {
     const errs: string[] = []; const ok: ListingInput[] = [];
     lines.forEach((line, i) => {
       const [code, number, emirate, category, price] = line.split(/[,;\t]/).map((x) => x?.trim());
-      const v = sanitizeListing({ code: code ?? '', number: number ?? '', emirate: emirate as EmirateId, category: category as CategoryId, price: Number(price), negotiable: true, description: '', ownerConfirmed: true });
+      const v = sanitizeListing({ code: code ?? '', number: number ?? '', emirate: emirate as EmirateId, category: category as CategoryId, price: /^poa$/i.test(price ?? '') ? null : Number(price), negotiable: true, description: '', ownerConfirmed: true });
       if (!v) errs.push(fmt(B.invalid, { l: i + 1, e: line })); else ok.push(v);
     });
     if (!confirm) { setMsgs([p.account.add.invalid]); return; }

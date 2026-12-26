@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { useI18n } from '../i18n';
 import { CATEGORIES, EMIRATES } from '../data/catalog';
+import type { EmirateId } from '../data/types';
 import { track } from '../services/market';
 import { toLatinDigits } from '../utils/patterns';
+import CodeSelect from './CodeSelect';
 import Icon from './Icon';
 
 type Mode = 'exact' | 'starts' | 'ends' | 'contains';
@@ -83,7 +85,7 @@ export default function SmartSearch() {
             </div>
             <div className="field">
               <label htmlFor="ss-code">{S.code}</label>
-              <input id="ss-code" className="input ltr-input" maxLength={3} placeholder={S.codePh} value={f.code} onChange={(e) => set('code', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3))} />
+              <CodeSelect id="ss-code" emirate={f.emirate as EmirateId | ''} value={f.code} onChange={(v) => set('code', v)} empty={S.any} data-testid="ss-code" />
             </div>
             <div className="field">
               <label htmlFor="ss-min">{S.priceMin}</label>
