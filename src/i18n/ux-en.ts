@@ -40,6 +40,7 @@ const uxEn = {
   },
   auth: { show: 'Show password', hide: 'Hide password', strength: 'Password strength', levels: ['Too short', 'Weak', 'Fair', 'Good', 'Strong'], required: 'This field is required.' },
   images: { side1: 'Your number. Your identity.', side2: 'Save plates, follow prices and manage your enquiries in one place.' },
+  motion: { pause: 'Stop moving backgrounds', play: 'Play moving backgrounds' },
   templates: { note: 'The layout follows how each emirate arranges its plates. It is an illustration, without official emblems.' },
 } as const;
 

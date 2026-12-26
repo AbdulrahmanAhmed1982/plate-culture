@@ -10,8 +10,8 @@ main > div { min-block-size: 60vh; }
 .page-hero.has-photo { isolation: isolate; min-block-size: clamp(270px, 36vw, 430px); display: grid; align-items: end; }
 .page-hero.has-photo > .container { inline-size: 100%; }
 .ph-media { position: absolute; inset: 0; z-index: -1; background: #0a101c; }
-.ph-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,18,30,.88) 0%, rgba(12,18,30,.22) 65%, rgba(12,18,30,.35) 100%), linear-gradient(90deg, rgba(12,18,30,.68), rgba(12,18,30,.05) 70%); }
-[dir='rtl'] .ph-media::after { background: linear-gradient(0deg, rgba(12,18,30,.88) 0%, rgba(12,18,30,.22) 65%, rgba(12,18,30,.35) 100%), linear-gradient(270deg, rgba(12,18,30,.68), rgba(12,18,30,.05) 70%); }
+.ph-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,18,30,.66) 0%, rgba(12,18,30,.12) 65%, rgba(12,18,30,.3) 100%), linear-gradient(90deg, rgba(12,18,30,.68), rgba(12,18,30,.05) 70%); }
+[dir='rtl'] .ph-media::after { background: linear-gradient(0deg, rgba(12,18,30,.66) 0%, rgba(12,18,30,.12) 65%, rgba(12,18,30,.3) 100%), linear-gradient(270deg, rgba(12,18,30,.68), rgba(12,18,30,.05) 70%); }
 .page-hero.has-photo p:not(.eyebrow) { color: rgba(255,255,255,.84); }
 
 /* ---------- Home hero ---------- */
@@ -19,8 +19,8 @@ main > div { min-block-size: 60vh; }
 .hero-photo.on { opacity: 1; }
 .hero-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 60%; animation: hero-drift 18s var(--ease-out) both; }
 @keyframes hero-drift { from { transform: scale(1.07); } to { transform: scale(1); } }
-.lux-hero-veil, [dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.72) 0%, rgba(8,13,24,.3) 42%, rgba(8,13,24,.9) 100%), linear-gradient(90deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
-[dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.72) 0%, rgba(8,13,24,.3) 42%, rgba(8,13,24,.9) 100%), linear-gradient(270deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
+.lux-hero-veil, [dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.7) 0%, rgba(8,13,24,.22) 42%, rgba(8,13,24,.55) 100%), linear-gradient(90deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
+[dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.7) 0%, rgba(8,13,24,.22) 42%, rgba(8,13,24,.55) 100%), linear-gradient(270deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
 .lux-hero .lead { color: rgba(255,255,255,.86); }
 .hero-plate { perspective: 1100px; align-self: end; }
 .hp-float { animation: hp-float 7s ease-in-out infinite alternate; }
@@ -354,4 +354,48 @@ html[lang='ar'] .auth-side .as-1 { font-family: var(--font-display-ar); font-siz
   .card.is-list .price small, .card.is-list .who .small, .card.is-list .who .feat, .card.is-list .card-actions .btn-outline, .card.is-list .card-actions .cmp-btn { display: none; }
   .card.is-list .meta { font-size: .82rem; }
   .card.is-list .card-actions { display: flex; margin: 0; }
+}
+
+/* ---------- Moving photographs ---------- */
+.motion-layer { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; transition: opacity .8s var(--ease); pointer-events: none; }
+.motion-layer[data-state='on'] { opacity: 1; }
+.ph-media, .hero-photo, .wp-media { overflow: hidden; }
+/* Where the moving picture cannot run, the photograph still drifts slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  .photo:has(+ .motion-layer[data-state='slow']:not([data-paused])) { animation: photo-drift 24s ease-in-out infinite alternate; }
+}
+@keyframes photo-drift { from { transform: scale(1.02); } to { transform: scale(1.12) translate3d(-1.5%, 1%, 0); } }
+.ph-sell .photo { object-position: 50% 62%; }
+.ph-wanted .photo { object-position: 50% 40%; }
+.ph-tail .photo { object-position: 50% 78%; }
+.ph-wheel .photo { object-position: 50% 45%; }
+.ph-about .photo { object-position: 50% 82%; }
+.ph-contact .photo { object-position: 50% 82%; }
+.ph-marina .photo { object-position: 50% 74%; }
+.ph-find .photo { object-position: 50% 40%; }
+.hero-photo picture { position: absolute; inset: 0; }
+.cat-head { position: relative; isolation: isolate; padding-block-start: clamp(3.5rem, 9vw, 8rem); }
+.detail-hero { isolation: isolate; }
+.detail-hero .ph-media { opacity: .62; }
+.dash-banner { position: relative; isolation: isolate; block-size: clamp(120px, 15vw, 190px); overflow: hidden; background: var(--navy); }
+.cat-head .ph-media::after { background: linear-gradient(270deg, rgba(12,18,30,.9) 12%, rgba(12,18,30,.62) 38%, rgba(12,18,30,0) 62%); }
+[dir='ltr'] .cat-head .ph-media::after { background: linear-gradient(90deg, rgba(12,18,30,.9) 12%, rgba(12,18,30,.62) 38%, rgba(12,18,30,0) 62%); }
+.cat-head p { color: rgba(255,255,255,.82); }
+@media (min-width: 961px) { .cat-head { padding-block-start: clamp(7rem, 15vw, 14rem); } }
+.auth-split { position: relative; }
+.auth-split > .motion-toggle { inset-inline: clamp(.6rem, 2vw, 1.4rem) auto; }
+.lux-hero > .motion-toggle { inset-block: auto 1.4rem; }
+@media (max-width: 640px) { .lux-hero > .motion-toggle { inset-block: 5.4rem auto; } }
+.motion-toggle { position: absolute; z-index: 4; inset-inline-end: clamp(.6rem, 2vw, 1.4rem); inset-block-start: clamp(.6rem, 2vw, 1.2rem); inline-size: 44px; block-size: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(12,18,30,.5); color: #fff; transition: background .2s, border-color .2s; }
+.motion-toggle:hover { background: rgba(12,18,30,.8); border-color: var(--gold); }
+.motion-toggle svg { inline-size: 18px; block-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
+@media (max-width: 960px) {
+  /* The car shows above the title, not behind it. */
+  .cat-head { padding-block-start: clamp(6.4rem, 30vw, 13rem); }
+  .em-rail { scroll-margin-top: calc(var(--header-h) + 1rem); }
+  .cat-head .ph-media { inset-block-end: 24%; }
+  .cat-head .ph-media::after, [dir='ltr'] .cat-head .ph-media::after { background: linear-gradient(0deg, var(--navy) 2%, rgba(16,24,39,0) 42%); }
+  .cat-head .ph-sell .photo { object-position: 50% 58%; }
+  [dir] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.6) 0%, rgba(8,13,24,.2) 38%, rgba(8,13,24,.8) 100%); }
 }

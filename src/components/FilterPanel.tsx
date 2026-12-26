@@ -35,16 +35,22 @@ function Option({ on, onClick, count, children, filter, value, ltr, disabled }: 
   );
 }
 
-/** Emirates first: every other choice depends on this one. */
+/** Emirates first: every other choice depends on this one. One emirate at a time; pressing it again shows all. */
 export function EmirateRail({ list, f, update }: Props) {
   const { t, u } = useI18n();
+  const rail = useRef<HTMLDivElement>(null);
+  // On phones the rail scrolls sideways: keep the chosen emirate in view.
+  useEffect(() => {
+    const box = rail.current?.getBoundingClientRect(), on = rail.current?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+    if (box && on && (on.left < box.left || on.right > box.right)) rail.current!.scrollBy({ left: on.left + on.width / 2 - box.left - box.width / 2 });
+  }, [f.emirates]);
   return (
-    <div className="em-rail" role="group" aria-label={u.filters.emirate}>
+    <div className="em-rail" ref={rail} role="group" aria-label={u.filters.emirate}>
       <button type="button" className="em-opt" aria-pressed={!f.emirates.length} onClick={() => update({ emirates: [] })} data-filter="emirate" data-value="all">
         <b>{u.filters.all}</b><span className="num">{countWith(list, f, { emirates: [] })}</span>
       </button>
       {EMIRATES.map((e) => (
-        <button key={e} type="button" className="em-opt" aria-pressed={f.emirates.includes(e)} onClick={() => update({ emirates: toggle(f.emirates, e) })} data-filter="emirate" data-value={e}>
+        <button key={e} type="button" className="em-opt" aria-pressed={f.emirates.includes(e)} onClick={() => update({ emirates: f.emirates.includes(e) ? [] : [e] })} data-filter="emirate" data-value={e}>
           <b>{t.emirates[e]}</b><span className="num">{countWith(list, f, { emirates: [e] })}</span>
         </button>
       ))}
@@ -222,7 +228,7 @@ export function FilterDrawer({ list, f, update, results, open, onClose, onClear 
           <header><h2>{u.filters.open}{active > 0 && <em className="num">{active}</em>}</h2><button type="button" className="x" onClick={onClose} aria-label={t.nav.close}><Icon name="close" /></button></header>
           <div className="fs-body">
             <section className="fs-em"><p className="g-label" title={names('emirate')}>{u.filters.emirate}</p>
-              <div className="em-grid">{EMIRATES.map((e) => <Option key={e} filter="emirate" value={e} on={f.emirates.includes(e)} count={countWith(list, f, { emirates: [e] })} onClick={() => update({ emirates: toggle(f.emirates, e) })}>{t.emirates[e]}</Option>)}</div>
+              <div className="em-grid">{EMIRATES.map((e) => <Option key={e} filter="emirate" value={e} on={f.emirates.includes(e)} count={countWith(list, f, { emirates: [e] })} onClick={() => update({ emirates: f.emirates.includes(e) ? [] : [e] })}>{t.emirates[e]}</Option>)}</div>
             </section>
             {GROUPS.map((g, i) => {
               const n = pickGroup(f, g);
@@ -236,7 +242,7 @@ export function FilterDrawer({ list, f, update, results, open, onClose, onClear 
           </div>
           <footer>
             <button type="button" className="btn btn-outline" onClick={onClear} disabled={!active}>{u.filters.clearAll}</button>
-            <button type="button" className="btn btn-gold" onClick={onClose} aria-live="polite" data-testid="sheet-apply">{applyText(u.filters, results)}</button>
+            <button type="button" className="btn btn-gold" onClick={() => { onClose(); setTimeout(() => document.querySelector('.em-rail')?.scrollIntoView({ block: 'start' }), 60); }} aria-live="polite" data-testid="sheet-apply">{applyText(u.filters, results)}</button>
           </footer>
         </div>
       )}

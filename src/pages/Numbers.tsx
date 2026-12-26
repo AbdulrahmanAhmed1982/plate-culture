@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { MovingPhoto } from '../components/PageHero';
 import { m } from 'framer-motion';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
@@ -99,6 +100,7 @@ export default function Numbers() {
   return (
     <>
       <section className="cat-head">
+        <MovingPhoto name="sell" />
         <div className="container">
           <h1>{t.catalogue.title}</h1>
           <p>{t.catalogue.lead}</p>
