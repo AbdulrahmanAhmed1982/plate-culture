@@ -592,7 +592,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('wrong password rejected', !!(await page.$('[data-testid=auth-error]')));
   await retype(page, '[data-testid=li-pw]', 'adminpass123');
   await tap(page, '[data-testid=li-submit]');
-  await waitUrl(/^\/(?!login)/);
+  await waitUrl(/^(?!.*\/login)/);
   await go(page, '/admin?tab=listings&lang=en');
   await page.waitForSelector('[data-testid=admin-listings]', { timeout: 8000 }).catch(() => {});
   const approve = await page.$('[data-testid=admin-listings] [data-testid=approve]');
@@ -612,7 +612,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await fill('[data-testid=li-email]', 'buyer@test.example');
   await page.type('[data-testid=li-pw]', 'buyerpass123');
   await tap(page, '[data-testid=li-submit]');
-  await waitUrl(/^\/(?!login)/);
+  await waitUrl(/^(?!.*\/login)/);
   await go(page, '/numbers?q=4242&lang=en');
   const href = await page.$eval('[data-testid=number-card] a', (a) => a.getAttribute('href'));
   await go(page, href.slice(P.length) + '?lang=en');
@@ -636,7 +636,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await fill('[data-testid=li-email]', 'seller@test.example');
   await page.type('[data-testid=li-pw]', 'sellerpass123');
   await tap(page, '[data-testid=li-submit]');
-  await waitUrl(/^\/(?!login)/);
+  await waitUrl(/^(?!.*\/login)/);
   await go(page, '/account?tab=offers&lang=en');
   await page.waitForSelector('[data-testid=offer-accept]', { timeout: 5000 }).catch(() => {});
   const acc = await page.$('[data-testid=offer-accept]');
