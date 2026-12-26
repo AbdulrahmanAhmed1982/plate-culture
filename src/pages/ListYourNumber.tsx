@@ -9,6 +9,7 @@ import { submit } from '../services/submissions';
 import FormField, { aria } from '../components/FormField';
 import Plate from '../components/Plate';
 import Icon from '../components/Icon';
+import { useAuth, can } from '../services/auth';
 
 type Method = 'whatsapp' | 'call' | 'email';
 interface Form {
@@ -24,7 +25,8 @@ const EMPTY: Form = {
 type Errors = Partial<Record<keyof Form, string>>;
 
 export default function ListYourNumber() {
-  const { t, lang } = useI18n();
+  const { t, p, lang } = useI18n();
+  const { user } = useAuth();
   useSeo(t.meta.list.title, t.meta.list.desc);
   const [f, setF] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
@@ -97,6 +99,25 @@ export default function ListYourNumber() {
           <p className="eyebrow">{t.list.eyebrow}</p>
           <h1>{t.list.title}</h1>
           <p>{t.list.lead}</p>
+        </div>
+      </section>
+
+      <section className="container sell-paths" data-testid="sell-paths">
+        <div className="sell-path primary">
+          <Icon name="user" />
+          <h2>{lang === 'ar' ? 'بِع عبر حسابك (موصى به)' : 'Sell from your account (recommended)'}</h2>
+          <p>{lang === 'ar' ? 'أنشئ حساب مالك أو تاجر مجاني: أضف لوحتك، تابع حالة المراجعة، استقبل الاستفسارات والعروض، واطلب التحقق.' : 'Create a free owner or dealer account: add your plate, follow its review status, receive enquiries and offers, and request verification.'}</p>
+          {can.sell(user)
+            ? <Link to="/account?tab=add" className="btn btn-gold" data-testid="sell-dashboard">{p.account.tabs.add}<Icon name="arrow" className="flip-rtl" /></Link>
+            : user
+              ? <p className="small muted">{lang === 'ar' ? 'حسابك الحالي حساب مشترٍ. اطلب من الإدارة تغيير نوع الحساب أو أنشئ حساب مالك.' : 'Your account is a buyer account. Ask the admin to change its type or create an owner account.'}</p>
+              : <div className="row-actions"><Link to="/register?role=seller&next=%2Faccount%3Ftab%3Dadd" className="btn btn-gold" data-testid="sell-register">{p.nav.register}</Link><Link to="/login?next=%2Faccount%3Ftab%3Dadd" className="btn btn-outline">{p.nav.login}</Link></div>}
+        </div>
+        <div className="sell-path">
+          <Icon name="chat" />
+          <h2>{lang === 'ar' ? 'أو أرسل التفاصيل لفريقنا' : 'Or send the details to our team'}</h2>
+          <p>{lang === 'ar' ? 'بدون حساب: املأ النموذج أدناه وسيراجعه الفريق قبل أي نشر.' : 'No account needed: fill in the form below and our team will review it before anything is published.'}</p>
+          <Link to="/seller-guidelines" className="link-arrow">{p.nav.guidelines}<Icon name="arrow" /></Link>
         </div>
       </section>
 

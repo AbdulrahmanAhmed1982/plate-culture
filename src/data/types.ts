@@ -28,6 +28,15 @@ export interface PlateNumber {
   addedAt: string;       // ISO date
   updatedAt: string;     // ISO date
   description: { en: string; ar: string };
+  /** 'sample' = demo record from numbers.json · 'member' = created by a registered seller/dealer. */
+  source?: 'sample' | 'member';
+  ownerId?: string | null;
+  sellerName?: string;
+  sellerRole?: 'seller' | 'dealer';
+  sellerVerified?: boolean;
+  soldPrice?: number | null;
+  soldPriceDisclosed?: boolean;
+  suspended?: boolean;
 }
 
 /** Buyer request ("Wanted Number"). Contact details are never stored in public data. */

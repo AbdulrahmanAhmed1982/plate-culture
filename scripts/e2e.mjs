@@ -40,7 +40,10 @@ const retype = async (page, sel, val) => { await page.$eval(sel, (e) => { e.focu
 const tap = (page, sel) => page.$eval(sel, (e) => e.click());
 const count = (page) => page.$eval('[data-testid=result-count]', (e) => Number(e.dataset.count));
 
-const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/wanted', '/wanted/new', '/matching', '/studio', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/privacy', '/terms', '/demo/submissions'];
+const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/wanted', '/wanted/new', '/matching', '/studio', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/privacy', '/terms',
+  // v1.0 marketplace pages
+  '/find-my-number', '/valuation', '/compare', '/sold', '/insights', '/insights/reading-number-patterns', '/faq', '/seller-guidelines', '/login', '/register',
+  '/demo/submissions'];
 
 // 1. Every page × language × viewport: renders, correct dir/lang, no errors, no horizontal overflow
 for (const vp of Object.keys(VIEWPORTS)) {
@@ -408,6 +411,195 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await page.close();
 }
 
+// 16. v1.0 marketplace: accounts, roles, listing approval, favourites, compare, offers, concierge, valuation
+{
+  const page = await newPage('desktop');
+  const waitUrl = (re) => page.waitForFunction((r) => new RegExp(r).test(location.pathname + location.search), { timeout: 15000 }, re.source).then(() => true).catch(() => false);
+  const fill = async (sel, v) => { await page.waitForSelector(sel); await page.type(sel, v); };
+
+  // Browsing never needs an account; protected pages redirect to login
+  await go(page, '/account?lang=en');
+  check('account page requires login (redirects)', await waitUrl(/\/login/));
+  await go(page, '/admin?lang=en');
+  check('admin page requires login (redirects)', await waitUrl(/\/login/));
+
+  // Home: smart search, designer disclaimer, categories
+  await go(page, '/?lang=en');
+  check('home smart search present', !!(await page.$('[data-testid=smart-search]')));
+  check('designer shows licensing disclaimer', (await text(page, '[data-testid=designer-disclaimer]')).includes('licensing authority'));
+  await page.select('[data-testid=ss-mode]', 'starts').catch(() => {});
+  await page.type('[data-testid=ss-number]', '7');
+  await tap(page, '[data-testid=ss-submit]');
+  await page.waitForSelector('[data-testid=result-count]');
+  check('smart search “starts with 7” filters the catalogue', (await page.evaluate(() => location.search.includes('starts=7'))) && (await count(page)) > 0, await page.evaluate(() => location.search));
+
+  // Catalogue grid/list toggle and load more
+  await go(page, '/numbers?lang=en');
+  const firstCount = (await page.$$('[data-testid=number-card]')).length;
+  check('catalogue shows first page of 12', firstCount === 12, String(firstCount));
+  if (await page.$('[data-testid=load-more]')) { await tap(page, '[data-testid=load-more]'); await sleep(300); }
+  check('load more reveals the rest', (await page.$$('[data-testid=number-card]')).length === (await count(page)));
+
+  // Favourites + compare as a guest
+  const cmp = await page.$$('[data-testid=compare-btn]');
+  for (const b of cmp.slice(0, 4)) { await b.evaluate((e) => e.click()); await sleep(120); }
+  check('compare bar appears', !!(await page.$('[data-testid=compare-bar]')));
+  await go(page, '/compare?lang=en');
+  const cols = await page.$$eval('[data-testid=compare-table] thead th', (e) => e.length).catch(() => 0);
+  check('compare holds max 3 plates', cols > 0 && cols <= 4, `${cols} header cells`);
+
+  // Valuation (indicative, from comparable asking prices only)
+  await go(page, '/valuation?lang=en');
+  await page.type('#v-code', 'A');
+  await page.type('#v-num', '9999');
+  await tap(page, '[data-testid=v-submit]');
+  await sleep(400);
+  const conf = await page.$eval('[data-testid=v-confidence]', (e) => e.textContent).catch(() => '');
+  check('valuation shows a range with a confidence label', !!(await page.$('[data-testid=v-range]')) && /low|medium/i.test(conf), conf);
+
+  // Concierge request
+  await go(page, '/find-my-number?lang=en');
+  await fill('[data-testid=cg-pattern]', '7777');
+  await page.type('[data-testid=cg-name]', 'Concierge Tester');
+  await page.type('[data-testid=cg-phone]', '+971 50 123 4567');
+  await tap(page, '[data-testid=cg-consent]');
+  await tap(page, '[data-testid=cg-submit]');
+  await page.waitForSelector('[data-testid=concierge-success]', { timeout: 3000 }).catch(() => {});
+  check('concierge request saved', !!(await page.$('[data-testid=concierge-success]')));
+
+  // First-run admin setup (only possible while no admin exists)
+  await go(page, '/admin/setup?lang=en');
+  await fill('[data-testid=as-name]', 'Site Admin');
+  await page.type('[data-testid=as-email]', 'admin@test.example');
+  await page.type('[data-testid=as-pw]', 'adminpass123');
+  await tap(page, '[data-testid=as-submit]');
+  check('admin account created → admin dashboard', await waitUrl(/\/admin$/));
+  await page.waitForSelector('[data-testid=admin-kpis]', { timeout: 8000 }).catch(() => {});
+  check('admin KPIs shown', !!(await page.$('[data-testid=admin-kpis]')));
+  await page.waitForFunction(() => /^\s*1/.test(document.querySelector('[data-testid=kpi-concierge]')?.textContent || ''), { timeout: 4000 }).catch(() => {}); // count-up animation
+  const concKpi = await page.$eval('[data-testid=kpi-concierge]', (e) => e.textContent).catch(() => '');
+  check('admin KPI counts the real concierge request', /^\s*1\D/.test(concKpi), concKpi);
+  await page.screenshot({ path: '.e2e/shots/v1-admin-overview.png', fullPage: true });
+  await go(page, '/admin/setup?lang=en');
+  check('admin setup closed once an admin exists', !(await page.$('[data-testid=admin-setup-form]')));
+  await tap(page, '[data-testid=logout-btn]').catch(async () => { await tap(page, '[data-testid=user-menu]'); await sleep(100); await tap(page, '[data-testid=logout-btn]'); });
+  await sleep(300);
+
+  // Buyer cannot sell or administer
+  await go(page, '/register?lang=en');
+  await tap(page, '[data-testid=role-buyer]');
+  await fill('[data-testid=rg-name]', 'Buyer One');
+  await page.type('[data-testid=rg-email]', 'buyer@test.example');
+  await page.type('[data-testid=rg-pw]', 'buyerpass123');
+  await tap(page, '[data-testid=rg-terms]');
+  await tap(page, '[data-testid=rg-submit]');
+  check('buyer registered → account', await waitUrl(/\/account/));
+  await page.waitForSelector('[data-testid=tab-overview]', { timeout: 8000 }).catch(() => {});
+  check('buyer has no seller tabs', !(await page.$('[data-testid=tab-listings]')) && !!(await page.$('[data-testid=tab-wishlist]')));
+  await go(page, '/admin?lang=en');
+  await sleep(500);
+  check('buyer is denied the admin dashboard', !(await page.$('[data-testid=admin-kpis]')));
+  await go(page, '/account?tab=add&lang=en');
+  check('buyer cannot open “add listing”', !(await page.$('[data-testid=lf-submit]')));
+  await go(page, '/account?lang=en');
+  await tap(page, '[data-testid=logout-btn]').catch(async () => { await tap(page, '[data-testid=user-menu]'); await sleep(100); await tap(page, '[data-testid=logout-btn]'); });
+  await sleep(300);
+
+  // Seller registers and submits a listing → pending review, hidden from public
+  await go(page, '/register?lang=en');
+  await tap(page, '[data-testid=role-seller]');
+  await fill('[data-testid=rg-name]', 'Seller One');
+  await page.type('[data-testid=rg-email]', 'seller@test.example');
+  await page.type('[data-testid=rg-pw]', 'weak');
+  await tap(page, '[data-testid=rg-terms]');
+  await tap(page, '[data-testid=rg-submit]');
+  await sleep(300);
+  check('weak password rejected', !!(await page.$('[data-testid=auth-error]')));
+  await retype(page, '[data-testid=rg-pw]', 'sellerpass123');
+  await tap(page, '[data-testid=rg-submit]');
+  check('seller registered → account', await waitUrl(/\/account/));
+  await go(page, '/account?lang=en');
+  await sleep(1500);
+  await page.screenshot({ path: '.e2e/shots/v1-seller-dashboard.png', fullPage: true });
+  await go(page, '/account?tab=add&lang=en');
+  await fill('[data-testid=lf-code]', 'K');
+  await page.type('[data-testid=lf-number]', '4242');
+  await page.select('[data-testid=lf-emirate]', 'dubai');
+  await page.select('[data-testid=lf-category]', 'pattern').catch(() => {});
+  await page.type('[data-testid=lf-price]', '42000');
+  await tap(page, '[data-testid=lf-confirm]');
+  await tap(page, '[data-testid=lf-submit]');
+  await page.waitForSelector('[data-testid=add-success]', { timeout: 3000 }).catch(() => {});
+  check('seller listing submitted for review', !!(await page.$('[data-testid=add-success]')));
+  await go(page, '/numbers?q=4242&lang=en');
+  check('pending listing hidden from the public catalogue', (await count(page)) === 0);
+  await tap(page, '[data-testid=logout-btn]').catch(async () => { await tap(page, '[data-testid=user-menu]'); await sleep(100); await tap(page, '[data-testid=logout-btn]'); });
+  await sleep(300);
+
+  // Admin logs in and approves it
+  await go(page, '/login?lang=en');
+  await fill('[data-testid=li-email]', 'admin@test.example');
+  await page.type('[data-testid=li-pw]', 'wrongpass1');
+  await tap(page, '[data-testid=li-submit]');
+  await page.waitForSelector('[data-testid=auth-error]', { timeout: 8000 }).catch(() => {});
+  check('wrong password rejected', !!(await page.$('[data-testid=auth-error]')));
+  await retype(page, '[data-testid=li-pw]', 'adminpass123');
+  await tap(page, '[data-testid=li-submit]');
+  await waitUrl(/^\/(?!login)/);
+  await go(page, '/admin?tab=listings&lang=en');
+  await page.waitForSelector('[data-testid=admin-listings]', { timeout: 8000 }).catch(() => {});
+  const approve = await page.$('[data-testid=admin-listings] [data-testid=approve]');
+  if (approve) await approve.evaluate((e) => e.click());
+  await sleep(300);
+  await go(page, '/numbers?q=4242&lang=en');
+  check('admin approval publishes the listing', (await count(page)) === 1);
+  await page.screenshot({ path: '.e2e/shots/v1-approved.png' });
+  await tap(page, '[data-testid=logout-btn]').catch(async () => { await tap(page, '[data-testid=user-menu]'); await sleep(100); await tap(page, '[data-testid=logout-btn]'); });
+  await sleep(300);
+
+  // Buyer logs in, favourites the new listing and makes an offer
+  await go(page, '/login?lang=en');
+  await fill('[data-testid=li-email]', 'buyer@test.example');
+  await page.type('[data-testid=li-pw]', 'buyerpass123');
+  await tap(page, '[data-testid=li-submit]');
+  await waitUrl(/^\/(?!login)/);
+  await go(page, '/numbers?q=4242&lang=en');
+  const href = await page.$eval('[data-testid=number-card] a', (a) => a.getAttribute('href'));
+  await go(page, href.slice(P.length) + '?lang=en');
+  await tap(page, '.buy-box [data-testid=fav-btn]');
+  await tap(page, '[data-testid=offer-btn]');
+  await page.waitForSelector('[data-testid=offer-amount]');
+  await tap(page, '[data-testid=offer-submit]');
+  await sleep(100);
+  check('offer needs an amount', !!(await page.$('[data-testid=offer-form] .error')));
+  await page.type('[data-testid=offer-amount]', '38000');
+  await tap(page, '[data-testid=offer-submit]');
+  await page.waitForSelector('[data-testid=offer-success]', { timeout: 3000 }).catch(() => {});
+  check('offer sent', !!(await page.$('[data-testid=offer-success]')));
+  await go(page, '/account?tab=wishlist&lang=en');
+  check('favourite appears in the wishlist', (await page.$$('[data-testid=wishlist] [data-testid=number-card]')).length === 1);
+  await tap(page, '[data-testid=logout-btn]').catch(async () => { await tap(page, '[data-testid=user-menu]'); await sleep(100); await tap(page, '[data-testid=logout-btn]'); });
+  await sleep(300);
+
+  // Seller sees the offer and accepts it
+  await go(page, '/login?lang=en');
+  await fill('[data-testid=li-email]', 'seller@test.example');
+  await page.type('[data-testid=li-pw]', 'sellerpass123');
+  await tap(page, '[data-testid=li-submit]');
+  await waitUrl(/^\/(?!login)/);
+  await go(page, '/account?tab=offers&lang=en');
+  await page.waitForSelector('[data-testid=offer-accept]', { timeout: 5000 }).catch(() => {});
+  const acc = await page.$('[data-testid=offer-accept]');
+  if (acc) await acc.evaluate((e) => e.click());
+  await sleep(200);
+  check('seller accepts the offer', !!acc && !(await page.$('[data-testid=offer-accept]')));
+  await go(page, '/account?tab=alerts&lang=en');
+  check('seller notified (approval + offer)', (await page.$$('[data-testid=notif-list] li')).length >= 2);
+  await page.screenshot({ path: '.e2e/shots/v1-seller-alerts.png' });
+  check('no console errors during marketplace flows', page.errors.length === 0, page.errors.join(' | '));
+  await page.close();
+}
+
 // 8. Crawl every internal link from every page
 {
   const page = await newPage('desktop');
@@ -431,7 +623,10 @@ for (const vp of Object.keys(VIEWPORTS)) {
   const html = await (await fetch(BASE + '/numbers/pc-003/')).text();
   check('pre-rendered page has its own title/description/OG', html.includes('<title>S 888 · الشارقة') && html.includes('og:title') && html.includes('rel="canonical"'));
   const sm = await (await fetch(BASE + '/sitemap.xml')).text();
-  check('sitemap lists 35 URLs (no pending listing)', (sm.match(/<url>/g) || []).length === 35 && !sm.includes('pc-023'));
+  const urls = (sm.match(/<url>/g) || []).length;
+  check('sitemap lists 46 URLs (no pending listing, no account/admin pages)', urls === 46 && !sm.includes('pc-023') && !sm.includes('/account') && !sm.includes('/admin') && !sm.includes('/login'), `${urls} urls`);
+  const acc = await (await fetch(BASE + '/account/')).text();
+  check('account page pre-rendered as noindex', acc.includes('noindex'));
   const robots = await (await fetch(BASE + '/robots.txt')).text();
   check('robots.txt references sitemap', robots.includes('Sitemap:'));
 }

@@ -4,6 +4,7 @@ import { useI18n } from '../i18n';
 import { SITE } from '../config/site';
 import Header from './Header';
 import Footer from './Footer';
+import CompareBar from './CompareBar';
 
 export default function Layout() {
   const { t } = useI18n();
@@ -22,6 +23,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <CompareBar />
     </>
   );
 }
