@@ -98,7 +98,7 @@ export default function ListYourNumber() {
 
   return (
     <>
-      <PageHero photo="sell">
+      <PageHero photo="wheel">
           <p className="eyebrow">{t.list.eyebrow}</p>
           <h1>{t.list.title}</h1>
           <p>{t.list.lead}</p>

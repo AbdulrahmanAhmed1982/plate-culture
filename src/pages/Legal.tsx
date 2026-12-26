@@ -1,3 +1,4 @@
+import PageHero from '../components/PageHero';
 import { useI18n } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
 
@@ -6,7 +7,7 @@ export default function Legal() {
   useSeo(t.meta.legal.title, t.meta.legal.desc);
   return (
     <>
-      <section className="page-hero"><div className="container"><h1>{t.legal.title}</h1></div></section>
+      <PageHero photo="about"><h1>{t.legal.title}</h1></PageHero>
       <section className="section tight">
         <div className="container legal-list">
           {t.legal.sections.map((s) => (

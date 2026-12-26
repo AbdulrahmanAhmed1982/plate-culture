@@ -172,7 +172,7 @@ export function filtersFromParams(
   const sort = p.get('sort') as SortKey | null;
   return {
     q: p.get('q') ?? '',
-    emirates: list(p.get('emirate'), allowed.emirates),
+    emirates: list(p.get('emirate'), allowed.emirates).slice(0, 1), // one at a time; older links could carry several
     categories: list(p.get('category'), allowed.categories),
     statuses: list(p.get('status'), allowed.statuses),
     minPrice: num(p.get('min')),

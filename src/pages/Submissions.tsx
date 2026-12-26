@@ -21,7 +21,7 @@ export default function Submissions() {
 
   return (
     <>
-      <PageHero><h1>{t.submissions.title}</h1><p>{t.submissions.lead}</p></PageHero>
+      <PageHero photo="contact"><h1>{t.submissions.title}</h1><p>{t.submissions.lead}</p></PageHero>
       <section className="section tight">
         <div className="container" style={{ display: 'grid', gap: '1rem' }}>
           <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap' }}>
