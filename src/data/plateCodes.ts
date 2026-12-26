@@ -23,3 +23,9 @@ export function isRegisteredCode(code: string, emirate: EmirateId | 'any' | ''):
   const list = emirate && emirate !== 'any' ? PLATE_CODES[emirate] : ALL_CODES;
   return !!list?.includes(code.trim().toUpperCase());
 }
+
+/** Abu Dhabi and Sharjah use numbers; Dubai and the other emirates use letters. Read from the registry, not hard-coded. */
+export type CodeType = 'letter' | 'number';
+export const codeTypeOf = (code: string): CodeType => (LETTER.test(code.toUpperCase()) ? 'letter' : 'number');
+export const codeTypesFor = (...emirates: EmirateId[]): CodeType[] =>
+  (['letter', 'number'] as const).filter((x) => codesFor(...emirates).some((c) => codeTypeOf(c) === x));

@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
+import PageHero from '../components/PageHero';
 import { EMIRATES, NUMBERS, WANTED, plateLabel, refOf, wantedRef } from '../data/catalog';
 import type { EmirateId, WantedRequest } from '../data/types';
 import { listLocalWanted } from '../services/wantedLocal';
@@ -42,8 +43,7 @@ export default function Wanted() {
 
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
+      <PageHero photo="wanted">
           <p className="eyebrow">{t.wanted.eyebrow}</p>
           <h1>{t.wanted.title}</h1>
           <p>{t.wanted.lead}</p>
@@ -51,8 +51,7 @@ export default function Wanted() {
             <Link to="/wanted/new" className="btn btn-gold" data-testid="wanted-submit-cta"><Icon name="sparkle" />{t.wanted.submit}</Link>
             <Link to="/matching" className="btn btn-ghost-light"><Icon name="layers" />{t.nav.matching}</Link>
           </div>
-        </div>
-      </section>
+      </PageHero>
 
       <div className="container wanted-body">
         <div className="notice" role="note" data-testid="sample-notice"><Icon name="info" /><span>{t.wanted.sampleNotice} {t.wanted.localNotice}</span></div>

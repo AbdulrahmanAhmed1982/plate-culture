@@ -68,7 +68,7 @@ export interface SavedSearch { id: string; userId: string; name: string; query: 
 export type NotifType = 'match' | 'price' | 'status' | 'inquiry' | 'offer' | 'system';
 export type L10n = { en: string; ar: string };
 export interface Notification { id: string; userId: string; type: NotifType; title: L10n; body: L10n; link: string; read: boolean; at: string }
-export interface Inquiry { id: string; listingId: string; fromUserId: string | null; toUserId: string | null; name: string; phone: string; message: string; status: 'new' | 'replied' | 'closed'; at: string }
+export interface Inquiry { id: string; listingId: string; fromUserId: string | null; toUserId: string | null; name: string; phone: string; message: string; status: 'new' | 'replied' | 'closed'; at: string; /** missing = sent with the form */ channel?: 'whatsapp' | 'form' }
 export interface Offer { id: string; listingId: string; buyerId: string; sellerId: string | null; amount: number; message: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn'; at: string; updatedAt: string }
 export interface Report { id: string; listingId: string; userId: string | null; reason: string; details: string; status: 'open' | 'reviewed' | 'dismissed'; at: string }
 export interface Concierge {

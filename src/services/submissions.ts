@@ -29,7 +29,7 @@ function writeAll(items: StoredSubmission[]) { localStorage.setItem(KEY, JSON.st
 const newId = (kind: SubmissionKind) =>
   `${PREFIX[kind]}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-export async function submit<T extends Record<string, unknown>>(kind: SubmissionKind, data: T, lang: string): Promise<SubmitResult> {
+export async function submit<T extends Record<string, unknown>>(kind: SubmissionKind, data: T, lang: string, attachments: string[] = []): Promise<SubmitResult> {
   const item: StoredSubmission<T> = {
     id: newId(kind), kind, createdAt: new Date().toISOString(), lang, data, delivery: 'local-only',
   };
@@ -39,7 +39,8 @@ export async function submit<T extends Record<string, unknown>>(kind: Submission
       const res = await fetch(SUBMISSIONS.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(item),
+        // Photos travel with the request but are never written to localStorage, which is far too small for them.
+        body: JSON.stringify(attachments.length ? { ...item, attachments } : item),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       item.delivery = 'sent';

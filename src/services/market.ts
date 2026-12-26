@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { ALL_NUMBERS, CATEGORIES, EMIRATES, STATUSES } from '../data/catalog';
 import type { CategoryId, EmirateId, PlateNumber } from '../data/types';
 import { isRegisteredCode } from '../data/plateCodes';
+import { deletePhotos } from './photos';
 import { formatPriceInline } from '../utils/format';
 import { isPriceInRange } from '../utils/validation';
 import { applyFilters, filtersFromParams } from '../utils/filters';
@@ -198,8 +199,8 @@ export function createListing(owner: User, input: ListingInput): MemberListing |
   return m;
 }
 
-/** Owner edits. Price changes notify everyone who saved the plate. Edits send the listing back to review only if the number itself changed. */
-export function editListing(actor: User, id: string, patch: Partial<ListingInput>): boolean {
+/** Owner edits. Price changes notify everyone who saved the plate. The listing goes back to review only if the number or its photos changed. */
+export function editListing(actor: User, id: string, patch: Partial<ListingInput>, photosChanged = false): boolean {
   const d0 = getDB();
   const m = d0.listings.find((x) => x.id === id);
   if (!m || !(actor.role === 'admin' || actor.id === m.ownerId)) return false;
@@ -216,7 +217,10 @@ export function editListing(actor: User, id: string, patch: Partial<ListingInput
         { en: `Price update: ${label(x)}`, ar: `تحديث السعر: ${label(x)}` },
         { en: `The asking price is now ${formatPriceInline(v.price, 'en')}.`, ar: `السعر المطلوب الآن ${formatPriceInline(v.price, 'ar')}.` }, `/numbers/${id}`));
     }
-    if (identityChanged && actor.role !== 'admin') { x.status = 'pending-review'; x.verified = false; }
+    if ((identityChanged || photosChanged) && actor.role !== 'admin') {
+      x.status = 'pending-review';
+      if (identityChanged) x.verified = false; // new photos do not undo a check of the plate itself
+    }
   });
   return true;
 }
@@ -236,6 +240,7 @@ export function deleteListing(actor: User, id: string) {
     d.listings = d.listings.filter((y) => y.id !== id);
     d.favorites = d.favorites.filter((f) => f.listingId !== id);
   });
+  if (!getDB().listings.some((y) => y.id === id)) void deletePhotos(id);
 }
 
 /** Admin moderation — works for sample listings (via overrides) and member listings. */
@@ -278,16 +283,28 @@ export function adminSetListing(actor: User, id: string, patch: { status?: Membe
 
 /* ------------------------------------------------------------------ enquiries & offers */
 
-export function sendInquiry(n: PlateNumber, from: User | null, data: { name: string; phone: string; message: string }) {
+/** Short reference people can quote in a chat: ENQ-4F7K2A. */
+export const enquiryRef = (id: string) => `ENQ-${id.slice(-6).toUpperCase()}`;
+
+/**
+ * Records an enquiry. `id` may be created beforehand so the WhatsApp text can carry the reference;
+ * sending the same id twice updates the message instead of adding a second record.
+ */
+export function sendInquiry(n: PlateNumber, from: User | null, data: { name: string; phone: string; message: string; channel?: 'whatsapp' | 'form' }, id = uid('q')) {
+  const known = getDB().inquiries.find((x) => x.id === id);
+  if (known) {
+    update((d) => { const q = d.inquiries.find((x) => x.id === id); if (q) q.message = clean(data.message, 800); });
+    return known;
+  }
   const inq = {
-    id: uid('q'), listingId: n.id, fromUserId: from?.id ?? null, toUserId: n.ownerId ?? null,
+    id, channel: data.channel ?? 'form' as const, listingId: n.id, fromUserId: from?.id ?? null, toUserId: n.ownerId ?? null,
     name: clean(data.name, 80), phone: clean(data.phone, 20), message: clean(data.message, 800), status: 'new' as const, at: nowIso(),
   };
   update((d) => {
     d.inquiries.unshift(inq);
     d.events.push({ type: 'inquiry', listingId: n.id, at: nowIso() });
     if (n.ownerId) pushNotif(d, n.ownerId, 'inquiry', { en: `New enquiry: ${label(n)}`, ar: `استفسار جديد: ${label(n)}` },
-      { en: `${inq.name}: ${inq.message.slice(0, 80)}`, ar: `${inq.name}: ${inq.message.slice(0, 80)}` }, '/account?tab=inquiries');
+      { en: `${inq.name || enquiryRef(id)}: ${inq.message.slice(0, 80)}`, ar: `${inq.name || enquiryRef(id)}: ${inq.message.slice(0, 80)}` }, '/account?tab=inquiries');
   });
   return inq;
 }

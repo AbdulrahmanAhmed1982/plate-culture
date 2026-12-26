@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo, absoluteUrl } from '../hooks/useSeo';
+import PageHero from '../components/PageHero';
 import { EMIRATES } from '../data/catalog';
 import type { EmirateId } from '../data/types';
 import { isPlateCode, isPlateNumber } from '../utils/validation';
@@ -19,7 +20,7 @@ import Icon from '../components/Icon';
 const DEFAULTS = { e: 'dubai' as EmirateId, c: 'A', n: '7777', s: 'classic' as PlateStyle };
 
 export default function Studio() {
-  const { t, p, lang } = useI18n();
+  const { t, u, p, lang } = useI18n();
   useSeo(t.meta.studio.title, t.meta.studio.desc);
   const [params, setParams] = useSearchParams();
   const pe = params.get('e'), ps = params.get('s');
@@ -64,19 +65,17 @@ export default function Studio() {
 
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
+      <PageHero photo="tail">
           <p className="eyebrow">{t.studio.eyebrow}</p>
           <h1>{t.studio.title}</h1>
           <p>{t.studio.lead}</p>
-        </div>
-      </section>
+      </PageHero>
 
       <div className="container studio">
         <div className="studio-stage" aria-live="polite">
           <span className="cap">{t.studio.preview}</span>
           <Plate code={shownCode} number={shownNum} emirate={emirate} variant={style} label={`${label} — ${t.emirates[emirate]}`} className="studio-plate" />
-          <p className="disclaimer" data-testid="studio-disclaimer"><Icon name="info" />{t.studio.disclaimer}</p>
+          <p className="disclaimer" data-testid="studio-disclaimer"><Icon name="info" />{t.studio.disclaimer} {u.templates.note}</p>
         </div>
 
         <div className="studio-controls panel" data-testid="studio-controls">

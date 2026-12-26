@@ -6,12 +6,13 @@ import { useSeo } from '../hooks/useSeo';
 import { applyFilters, EMPTY_FILTERS, sortNumbers, type Filters, type SortKey } from '../utils/filters';
 import { popularity, useListings } from '../services/market';
 import { useDB } from '../services/db';
-import { ARTICLES } from '../data/insights';
+import { ARTICLES, articlePhoto } from '../data/insights';
 import NumberCard from '../components/NumberCard';
 import Icon, { type IconName } from '../components/Icon';
 import Plate from '../components/Plate';
-import CarArt from '../components/CarArt';
 import HeroScene from '../components/HeroScene';
+import HeroPhoto from '../components/HeroPhoto';
+import Photo from '../components/Photo';
 import SmartSearch from '../components/SmartSearch';
 import PlateDesigner from '../components/PlateDesigner';
 import ConciergeForm from '../components/ConciergeForm';
@@ -54,6 +55,7 @@ export default function Home() {
       {/* 2 · HERO */}
       <section className="lux-hero" aria-labelledby="hero-h">
         <HeroScene />
+        <HeroPhoto />
         <div className="lux-hero-veil" aria-hidden="true" />
         <div className="container lux-hero-inner">
           <div className="lux-hero-copy">
@@ -68,12 +70,8 @@ export default function Home() {
               <Link to="/list-your-number" className="btn btn-ghost-light btn-lg" data-testid="hero-sell">{p.hero.sell}</Link>
             </m.div>
           </div>
-          <m.div className="lux-hero-art" initial={{ opacity: 0, scale: 0.96, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 1.2, ease, delay: 0.2 }}>
-            <div className="halo" aria-hidden="true" />
-            <CarArt title={p.hero.art} />
-            <m.div className="plate-float" aria-hidden="true" initial={{ opacity: 0, rotateX: -70, y: -10 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 1, ease, delay: 0.9 }}>
-              <Plate code="PC" number="1" emirate="dubai" demo />
-            </m.div>
+          <m.div className="hero-plate" aria-hidden="true" initial={{ opacity: 0, y: 36, rotateX: 18 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 1.3, ease, delay: 0.35 }}>
+            <div className="hp-float"><Plate code="PC" number="1" emirate="dubai" demo /></div>
           </m.div>
         </div>
       </section>
@@ -101,7 +99,7 @@ export default function Home() {
               <button key={s} type="button" role="tab" aria-selected={sort === s} className={sort === s ? 'on' : ''} onClick={() => setSort(s)} data-testid={`home-sort-${s}`}>{sortLabel[s]}</button>
             ))}
           </div>
-          <m.div key={sort} className="grid-cards lux-grid" data-testid="featured" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+          <m.div key={sort} className="grid-cards lux-grid scroller" data-testid="featured" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
             {featured.map((n, i) => (
               <Reveal key={n.id} delay={stagger(i)} y={18}><NumberCard n={n} /></Reveal>
             ))}
@@ -161,6 +159,7 @@ export default function Home() {
             <h2 className="display-2">{p.concierge.title}</h2>
             <p className="sec-lead">{p.concierge.lead}</p>
             <div className="concierge-plates" aria-hidden="true">
+              <Photo name="find" sizes="(max-width: 900px) 100vw, 40vw" decorative />
               <Plate code="?" number="77??" emirate="abu-dhabi" variant="midnight" />
             </div>
           </Reveal>
@@ -169,7 +168,8 @@ export default function Home() {
       </section>
 
       {/* 8 · WHY */}
-      <section className="lux-section dark-lux">
+      <section className="lux-section dark-lux why-photo">
+        <div className="wp-media" aria-hidden="true"><Photo name="wheel" decorative /></div>
         <div className="container">
           <Reveal className="lux-head">
             <div>
@@ -201,7 +201,7 @@ export default function Home() {
           <div className="journeys">
             {([['buy', '/numbers'], ['sell', '/list-your-number'], ['find', '/find-my-number']] as const).map(([k, to], i) => (
               <Reveal key={k} delay={stagger(i, 0.1)} className="journey">
-                <span className="j-no">0{i + 1}</span>
+                <div className="j-media"><Photo name={(['tail', 'match', 'sell'] as const)[i]} sizes="(max-width: 900px) 100vw, 33vw" /><span className="j-no">0{i + 1}</span></div>
                 <h3>{p.journeys[k].t}</h3>
                 <ol>{p.journeys[k].s.map((s, j) => <li key={s}><span>{j + 1}</span>{s}</li>)}</ol>
                 <Link to={to} className="link-arrow">{k === 'buy' ? p.nav.explore : k === 'sell' ? p.nav.sell : p.nav.find}<Icon name="arrow" /></Link>
@@ -226,7 +226,7 @@ export default function Home() {
             {ARTICLES.slice(0, 3).map((a, i) => (
               <Reveal key={a.slug} delay={stagger(i, 0.08)}>
                 <Link to={`/insights/${a.slug}`} className="insight-card" data-testid="insight-card">
-                  <div className="ic-visual"><Plate code={a.plate.code} number={a.plate.number} emirate={a.plate.emirate} variant={i === 1 ? 'champagne' : i === 2 ? 'midnight' : 'classic'} /></div>
+                  <div className="ic-visual"><Photo name={articlePhoto(a.slug)} sizes="(max-width: 900px) 100vw, 33vw" decorative /><Plate code={a.plate.code} number={a.plate.number} emirate={a.plate.emirate} variant={i === 1 ? 'champagne' : i === 2 ? 'midnight' : 'classic'} /></div>
                   <div className="ic-body">
                     <span className="ic-tag">{a.tag[lang]} · {fmt(p.insights.minutes, { n: a.minutes })}</span>
                     <h3>{a.title[lang]}</h3>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
+import PageHero from '../components/PageHero';
 import Icon from '../components/Icon';
 
 export default function About() {
@@ -8,13 +9,11 @@ export default function About() {
   useSeo(t.meta.about.title, t.meta.about.desc);
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
+      <PageHero photo="about">
           <p className="eyebrow">{t.about.eyebrow}</p>
           <h1>{t.about.title}</h1>
           <p>{t.about.lead}</p>
-        </div>
-      </section>
+      </PageHero>
       <section className="section tight">
         <div className="container vm-grid">
           <div className="vm"><h2>{t.about.visionTitle}</h2><p>{t.about.vision}</p></div>

@@ -113,3 +113,7 @@ export const ARTICLES: Article[] = [
 ];
 
 export const getArticle = (slug?: string) => ARTICLES.find((a) => a.slug === slug);
+
+/** Cover photo of an article: a different one for each, in order. */
+const COVERS = ['marina', 'wheel', 'match', 'tail', 'find', 'how'] as const;
+export const articlePhoto = (slug: string) => COVERS[Math.max(0, ARTICLES.findIndex((a) => a.slug === slug)) % COVERS.length];

@@ -51,16 +51,29 @@ const widePages = async (page, paths) => {
   await page.setViewport(VIEWPORTS.desktop);
   return bad;
 };
+// Filter groups open in a small panel on wide screens; open one only if it is closed.
+const openGroup = async (page, g) => {
+  if (await page.$eval(`[data-testid=fg-${g}]`, (e) => e.getAttribute('aria-expanded') !== 'true')) await tap(page, `[data-testid=fg-${g}]`);
+  await page.waitForSelector(`.pop-${g}`); await sleep(80);
+};
+const next = async (page, id = 'step-next') => { await tap(page, `[data-testid=${id}]`); await sleep(350); };
+const stepNo = (page) => page.$eval('[data-testid=stepper]', (e) => Number(e.dataset.step));
 const count = (page) => page.$eval('[data-testid=result-count]', (e) => Number(e.dataset.count));
 
 const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/wanted', '/wanted/new', '/matching', '/studio', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/privacy', '/terms',
   // v1.0 marketplace pages
   '/find-my-number', '/valuation', '/compare', '/sold', '/insights', '/insights/reading-number-patterns', '/faq', '/seller-guidelines', '/login', '/register',
-  '/demo/submissions'];
+  '/enquiries', '/demo/submissions'];
+
+// Independent parts run side by side; a crash in one is reported and does not hide the others.
+// E2E_ONLY=3,16 runs just those parts; E2E_JOBS sets how many run at once.
+const sections = [];
+const section = (id, run) => sections.push({ id, run });
+const only = (process.env.E2E_ONLY || '').split(',').filter(Boolean);
 
 // 1. Every page × language × viewport: renders, correct dir/lang, no errors, no horizontal overflow
-for (const vp of Object.keys(VIEWPORTS)) {
-  for (const lang of ['ar', 'en']) {
+section('1', async () => {
+await Promise.all(Object.keys(VIEWPORTS).flatMap((vp) => ['ar', 'en'].map(async (lang) => {
     const page = await newPage(vp);
     for (const r of ROUTES) {
       await go(page, `${r}?lang=${lang}`);
@@ -77,12 +90,13 @@ for (const vp of Object.keys(VIEWPORTS)) {
       }
     }
     await page.close();
-  }
-}
+})));
+});
 
 // 1b. Laptop and small-phone widths: nothing wider than the screen, sign-up button fully visible
-for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024, 768], [390, 844], [360, 800], [320, 640]]) {
-  for (const lang of ['ar', 'en']) {
+section('1b', async () => {
+for (const sizes of [[[1241, 800], [1280, 800], [1366, 768], [1440, 900]], [[1024, 768], [390, 844], [360, 800], [320, 640]]]) {
+  await Promise.all(sizes.flatMap(([w, h]) => ['ar', 'en'].map(async (lang) => {
     const page = await newPage('desktop');
     await page.setViewport({ width: w, height: h });
     const bad = [];
@@ -97,10 +111,12 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
     }
     check(`fits ${w}px ${lang}`, bad.length === 0, bad.join());
     await page.close();
-  }
+  })));
 }
+});
 
 // 2. Default language is Arabic; choice persists across navigation and reloads
+section('2', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/');
@@ -118,8 +134,10 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('toggle back to Arabic', await page.evaluate(() => document.documentElement.dir === 'rtl' && document.title.includes('من نحن')));
   await page.close();
 }
+});
 
 // 3. Catalogue: search, filters, sort, URL state, empty state
+section('3', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/numbers?lang=en');
@@ -134,6 +152,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await sleep(150);
   const dubai = await page.$$eval('[data-testid=number-card] .meta span:first-child', (els) => els.map((e) => e.textContent.trim()));
   check('emirate filter Dubai → 5, all Dubai', dubai.length === 5 && dubai.every((t) => t === 'Dubai'), dubai.join(','));
+  await openGroup(page, 'category');
   await page.click('[data-filter=category][data-value=repeated]');
   await sleep(150);
   check('Dubai + Repeated → 2', (await count(page)) === 2);
@@ -160,21 +179,60 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('no-match shows empty state', !!(await page.$('[data-testid=empty]')));
   await go(page, '/numbers?q=PC-006');
   check('search by reference PC-006', (await count(page)) === 1);
+
+  // Emirate → code type → code
+  await go(page, '/numbers?lang=en');
+  await tap(page, '[data-filter=emirate][data-value=abu-dhabi]');
+  await openGroup(page, 'code');
+  const codes = () => page.$$eval('[data-testid=code-grid] .chip', (e) => e.map((x) => x.dataset.value));
+  check('Abu Dhabi offers number codes only', (await codes()).every((c) => /^\d+$/.test(c)) && await page.$eval('[data-filter=ctype][data-value=letter]', (e) => e.disabled));
+  await tap(page, '[data-filter=code][data-value="11"]'); await sleep(150);
+  check('code count matches the result', (await count(page)) === 1 && page.url().includes('code=11'));
+  await tap(page, '[data-filter=emirate][data-value=abu-dhabi]');
+  await tap(page, '[data-filter=emirate][data-value=dubai]'); await sleep(200);
+  check('changing to Dubai clears the Abu Dhabi code and says so', !page.url().includes('code=') && (await count(page)) === 5 && (await text(page, '[data-testid=code-dropped]')).includes('11'));
+  check('Dubai offers letter codes', (await codes()).every((c) => /^[A-Z]+$/.test(c)));
+  await go(page, '/numbers?lang=en&emirate=sharjah&code=A');
+  check('shared link with an impossible code is repaired, not empty', (await count(page)) === 4 && !!(await page.$('[data-testid=code-dropped]')));
+  await go(page, '/numbers?lang=en');
+  const badCounts = [];
+  for (const g of ['category', 'digits', 'availability', 'seller', 'price']) {
+    await openGroup(page, g);
+    for (const o of await page.$$eval(`.pop-${g} .chip:not(:disabled)`, (e) => e.map((x) => ({ f: x.dataset.filter, v: x.dataset.value, n: Number(x.querySelector('.count')?.textContent) })))) {
+      await tap(page, `[data-filter=${o.f}][data-value="${o.v}"]`); await sleep(60);
+      if ((await count(page)) !== o.n) badCounts.push(`${o.f}:${o.v} ${o.n}≠${await count(page)}`);
+      await tap(page, `[data-filter=${o.f}][data-value="${o.v}"]`); await sleep(40);
+    }
+  }
+  check('every filter shows the number of results it really gives', badCounts.length === 0, badCounts.join(', '));
+  await go(page, '/numbers?lang=en&pricing=request');
+  check('price on request filter → only POA plates', (await count(page)) >= 1 && await page.$$eval('[data-testid=number-card]', (e) => e.every((x) => x.textContent.includes('Price on request'))));
   await page.close();
 }
+});
 
 // 4. Mobile filter sheet and menu
+section('4', async () => {
 {
   const page = await newPage('mobile');
   await go(page, '/numbers');
   await page.click('[data-testid=filter-toggle]');
   await sleep(400);
   check('mobile filter sheet opens', await page.$eval('[data-testid=filters]', (e) => e.classList.contains('open') && e.getBoundingClientRect().top < window.innerHeight));
-  await page.click('[data-filter=emirate][data-value=sharjah]');
+  await tap(page, '[data-testid=filters] [data-filter=emirate][data-value=sharjah]');
   await sleep(150);
-  await page.click('.sheet-foot .btn-dark');
+  check('mobile: apply button shows the live count', /4/.test(await text(page, '[data-testid=sheet-apply]')));
+  await page.click('[data-testid=sheet-apply]');
   await sleep(400);
   check('mobile: Sharjah filter applied → 4', (await count(page)) === 4);
+  await page.click('[data-testid=clear-all]');
+  await sleep(200);
+  check('mobile: clear all → 22', (await count(page)) === 22);
+  check('mobile tab bar has five links', (await page.$$eval('[data-testid=tabbar] a', (e) => e.filter((x) => x.getBoundingClientRect().height >= 44).length)) === 5);
+  await go(page, '/numbers/pc-001');
+  check('plate page swaps the tab bar for the enquiry bar', !(await page.$('[data-testid=tabbar]')) && !!(await page.$('[data-testid=bar-enquire]')));
+  await tap(page, '[data-testid=g-next]'); await sleep(900);
+  check('gallery moves to the plate on the car (RTL)', await page.$eval('[data-testid=g-tab-1]', (e) => e.getAttribute('aria-current') === 'true'));
   await go(page, '/');
   await page.click('[data-testid=menu-btn]');
   await sleep(400);
@@ -184,17 +242,47 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('mobile menu navigates and closes', page.url().endsWith('/contact') && !(await page.$eval('#mobile-drawer', (e) => e.classList.contains('open'))));
   await page.close();
 }
+});
 
 // 5. Number detail page
+section('5', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/numbers/pc-001?lang=en');
   const body = await page.evaluate(() => document.body.innerText);
   check('detail shows price, emirate, category, ref, status, update date',
     ['AED 48,000', 'Dubai', 'Repeated', 'PC-001', 'Available', '14 December 2026', 'Demo listing'].every((s) => body.includes(s)));
-  const wa = await page.$eval('.buy-box [data-testid=wa-btn]', (a) => a.href);
-  const msg = decodeURIComponent(new URL(wa).searchParams.get('text'));
-  check('WhatsApp enquiry message includes the plate', msg === 'Hello, I am interested in plate number A 7777 listed on Plate Culture. Please share more details about its availability and asking price.', msg);
+  await page.evaluate(() => { window.open = () => null; document.addEventListener('click', (e) => { if (e.target.closest('a[href^="https://wa.me"]')) e.preventDefault(); }); });
+  await page.click('[data-testid=enquire-btn]');
+  await page.waitForSelector('[data-testid=enq-send]');
+  const waText = () => page.$eval('[data-testid=enq-send]', (a) => new URL(a.href).searchParams.get('text'));
+  let msg = await waText();
+  const enqRef = (msg.match(/ENQ-[A-Z0-9]{6}/) || [''])[0];
+  check('WhatsApp enquiry carries the plate, listing ref and enquiry ref', msg.includes('A 7777') && msg.includes('PC-001') && !!enqRef, msg);
+  await page.click('[data-topic=negotiable]');
+  await page.type('[data-testid=enq-name]', 'Tester');
+  msg = await waText();
+  check('enquiry message follows the chosen questions and name', /negotiable/i.test(msg) && msg.includes('Tester'), msg);
+  await retype(page, '[data-testid=enq-text]', 'My own words');
+  check('an edited message keeps the reference', (await waText()).includes(enqRef) && (await waText()).startsWith('My own words'));
+  await page.click('[data-testid=enq-send]');
+  await page.waitForSelector('[data-testid=enq-sent]', { timeout: 3000 }).catch(() => {});
+  check('enquiry recorded when WhatsApp opens', (await text(page, '[data-testid=enq-ref]')) === enqRef);
+  await tap(page, '[data-testid=enq-mine]');
+  await page.waitForSelector('[data-testid=enq-item]', { timeout: 3000 }).catch(() => {});
+  check('enquiry listed on the follow-up page', (await text(page, '[data-testid=enq-list]')).includes(enqRef));
+  await go(page, '/numbers/pc-001?lang=en');
+  await page.click('[data-testid=inquiry-btn]');
+  await page.waitForSelector('[data-testid=iq-submit]');
+  await page.click('[data-testid=iq-submit]');
+  await sleep(120);
+  check('message form validates each field', (await page.$$('[data-testid=inquiry-form] [aria-invalid=true]')).length === 3);
+  await page.type('[data-testid=iq-name]', 'Tester'); await page.type('[data-testid=iq-phone]', '0501234567'); await page.type('[data-testid=iq-msg]', 'Is it available?');
+  await page.click('[data-testid=iq-submit]');
+  await page.waitForSelector('[data-testid=inquiry-success]', { timeout: 3000 }).catch(() => {});
+  check('message saved with a reference', /ENQ-/.test(await text(page, '[data-testid=inquiry-success]').catch(() => '')));
+  await page.keyboard.press('Escape');
+  await go(page, '/numbers/pc-001?lang=en');
   check('similar numbers shown (4)', (await page.$$('[data-testid=similar] [data-testid=number-card]')).length === 4);
   const ctx = browser.defaultBrowserContext();
   await ctx.overridePermissions(new URL(BASE).origin, ['clipboard-read', 'clipboard-write']).catch(() => {});
@@ -204,53 +292,76 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await go(page, '/numbers/pc-999?lang=en');
   check('unknown number shows not-found', !!(await page.$('[data-testid=not-found]')));
   await go(page, '/numbers/pc-019?lang=en');
-  check('sold number hides WhatsApp enquiry', !(await page.$('.buy-box [data-testid=wa-btn]')));
+  check('sold number hides WhatsApp enquiry', !(await page.$('[data-testid=enquire-btn]')) && !(await page.$('[data-testid=bar-enquire]')));
   await page.close();
 }
+});
 
 // 6. Owner listing form
+section('6', async () => {
 {
   const page = await newPage('mobile');
   await go(page, '/list-your-number?lang=en');
   await page.evaluate(() => localStorage.removeItem('pc.submissions.v1'));
-  await page.click('[data-testid=list-submit]');
-  await sleep(200);
+  await next(page);
   const errs = await page.$$eval('[aria-invalid=true]', (els) => els.length);
-  check('empty submit shows errors & summary', errs >= 8 && !!(await page.$('[data-testid=err-summary]')), `${errs} invalid fields`);
-  await page.type('#fullName', 'Demo Tester');
-  await page.type('#mobile', '0501234567');
+  check('empty step is held with errors & summary', errs === 3 && (await stepNo(page)) === 1 && !!(await page.$('[data-testid=err-summary]')), `${errs} invalid fields`);
+  check('focus moves to the first problem', await page.evaluate(() => document.activeElement?.id === 'emirate'));
   check('code waits for the emirate', await page.$eval('#plateCode', (e) => e.disabled));
   await page.select('#emirate', 'sharjah');
   check('Sharjah offers only its own codes', (await page.$$eval('#plateCode option', (o) => o.map((x) => x.value).filter(Boolean).join())) === '1,2,3,4,5');
   await page.select('#plateCode', '3');
   await page.type('#plateNumber', '12345');
   await page.select('#category', 'pattern');
+  await next(page);
+  check('valid step continues', (await stepNo(page)) === 2);
   await page.type('#price', '15000');
   await page.click('input[name=negotiable][value=yes]');
+  const pic = join(process.cwd(), 'public/og-image.png');
+  await (await page.$('[data-testid=photo-input]')).uploadFile(pic, pic, join(process.cwd(), 'package.json'));
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid=photo-preview]').length === 2, { timeout: 5000 }).catch(() => {});
+  check('photos previewed, wrong file type refused', (await page.$$('[data-testid=photo-preview]')).length === 2 && (await page.$$eval('.photo-field .error', (e) => e.map((x) => x.textContent).join())).includes('package.json'));
+  await page.click('[data-testid=photo-preview] .ph-x');
+  await sleep(150);
+  check('a photo can be removed', (await page.$$('[data-testid=photo-preview]')).length === 1);
+  await next(page);
+  await page.type('#fullName', 'Demo Tester');
+  await page.type('#mobile', '12345');
+  await page.click('#fullName'); await sleep(300);
+  check('invalid mobile rejected as soon as the field is left', await page.$eval('#mobile', (e) => e.getAttribute('aria-invalid') === 'true'));
   await page.click('input[name=contactMethod][value=email]');
-  await page.click('[data-testid=list-submit]');
-  await sleep(200);
-  check('email required when preferred contact is email', await page.$eval('#email', (e) => e.getAttribute('aria-invalid') === 'true'));
-  await page.type('#email', 'tester@example.com');
-  await retype(page, '#mobile', '12345');
-  await page.click('#authority'); await page.click('#consent'); await page.click('#terms');
-  await page.click('[data-testid=list-submit]');
-  await sleep(200);
-  check('invalid mobile rejected', await page.$eval('#mobile', (e) => e.getAttribute('aria-invalid') === 'true'));
   await retype(page, '#mobile', '+971 50 123 4567');
-  await page.click('[data-testid=list-submit]');
+  await next(page);
+  check('email required when preferred contact is email', (await stepNo(page)) === 3 && await page.$eval('#email', (e) => e.getAttribute('aria-invalid') === 'true'));
+  await page.type('#email', 'tester@example.com');
+  await next(page);
+  const rev = await text(page, '[data-testid=review]');
+  check('review step shows what will be sent', ['Sharjah', '12345', '15,000', 'Demo Tester', '+971 50 123 4567'].every((x) => rev.includes(x)), rev.slice(0, 200));
+  await tap(page, '[data-testid=list-submit]'); await sleep(200);
+  check('consents are required', (await page.$$('[aria-invalid=true]')).length === 3);
+  await tap(page, '[data-testid=step-back]'); await sleep(350);
+  check('going back keeps the answers', (await page.$eval('#fullName', (e) => e.value)) === 'Demo Tester');
+  await next(page);
+  await tap(page, '#authority'); await tap(page, '#consent'); await tap(page, '#terms');
+  await tap(page, '[data-testid=list-submit]');
   await page.waitForSelector('[data-testid=list-success]', { timeout: 3000 }).catch(() => {});
   const success = await page.$('[data-testid=list-success]');
   const successText = success ? await text(page, '[data-testid=list-success]') : '';
   check('valid submission shows success with honest local-only message', !!success && successText.includes('this device only') && successText.includes('pending review'), successText.slice(0, 80));
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pc.submissions.v1') || '[]'));
-  check('submission saved to local storage with all fields', stored.length === 1 && stored[0].data.plateNumber === '12345' && stored[0].data.plateCode === '3' && stored[0].data.whatsapp === '+971 50 123 4567' && stored[0].delivery === 'local-only', JSON.stringify(stored[0]?.data));
+  check('submission saved to local storage with all fields', stored.length === 1 && stored[0].data.plateNumber === '12345' && stored[0].data.plateCode === '3' && stored[0].data.whatsapp === '+971 50 123 4567' && stored[0].data.photos === 1 && !JSON.stringify(stored).includes('data:image') && stored[0].delivery === 'local-only', JSON.stringify(stored[0]?.data));
   await go(page, '/demo/submissions?lang=en');
   check('submission retrievable on /demo/submissions', (await page.$$('[data-testid=sub-item]')).length === 1);
+  await page.waitForSelector('[data-testid=sub-photos] img', { timeout: 3000 }).catch(() => {});
+  check('its photo was kept on the device', (await page.$$('[data-testid=sub-photos] img')).length === 1);
+  await go(page, '/enquiries?lang=en');
+  check('request appears under My enquiries', (await text(page, '[data-testid=req-list]')).includes('LST-'));
   await page.close();
 }
+});
 
 // 7. Contact form
+section('7', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/contact?lang=ar');
@@ -265,8 +376,10 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('contact: valid submit shows success', !!(await page.$('[data-testid=contact-success]')));
   await page.close();
 }
+});
 
 // 10. Smart search
+section('10', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/numbers?lang=en');
@@ -274,6 +387,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await page.waitForFunction(() => document.querySelector('[data-testid=result-count]').dataset.count === '1', { timeout: 3000 }).catch(() => {});
   check('wildcard search 77?? → A 7777 only', (await count(page)) === 1 && (await page.$eval('[data-testid=number-card]', (e) => e.dataset.id)) === 'pc-001');
   await go(page, '/numbers?lang=en');
+  await openGroup(page, 'pattern');
   await tap(page, '[data-filter=pattern][data-value=ABAB]');
   await sleep(150);
   check('shape chip ABAB → 2 (2020, 5050)', (await count(page)) === 2);
@@ -286,21 +400,25 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await sleep(150);
   check('trait Sequential → 1 (1234)', (await count(page)) === 1);
   await go(page, '/numbers?lang=en');
-  await page.select('[data-testid=code-input]', 'A');
+  await openGroup(page, 'code');
+  await tap(page, '[data-filter=code][data-value=A]');
   await sleep(200);
   check('plate code filter A → 2', (await count(page)) === 2);
+  await openGroup(page, 'pattern');
   await page.type('[data-testid=pattern-input]', '7#');
   await sleep(150);
   check('invalid pattern shows an error', await page.$eval('[data-testid=pattern-input]', (e) => e.getAttribute('aria-invalid') === 'true'));
   await go(page, '/numbers?lang=en&pattern=AAAA&emirate=dubai');
   check('pattern + emirate from URL → 1', (await count(page)) === 1);
-  await page.click('.active-chips .chip:last-child');
+  await page.click('[data-testid=clear-all]');
   await sleep(150);
   check('clear all resets to 22', (await count(page)) === 22);
   await page.close();
 }
+});
 
 // 11. Wanted board + offer dialog
+section('11', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/wanted?lang=en');
@@ -333,28 +451,38 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await page.keyboard.press('Escape');
   await page.close();
 }
+});
 
 // 12. Submit a request
+section('12', async () => {
 {
   const page = await newPage('mobile');
   await go(page, '/wanted/new?lang=en');
-  await page.click('[data-testid=wanted-form-submit]');
-  await sleep(200);
-  check('request: empty submit shows errors', (await page.$$('[aria-invalid=true]')).length >= 3 && !!(await page.$('[data-testid=err-summary]')));
+  // A button at the bottom edge, pressed while a field has focus: the returning tab bar must not swallow the tap
+  await page.type('#w-pattern', '77');
+  await page.$eval('[data-testid=step-next]', (e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  const bb = await page.$eval('[data-testid=step-next]', (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.move(...bb); await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(400);
+  check('bottom button works on the first press while typing', (await stepNo(page)) === 2);
+  await go(page, '/wanted/new?lang=en');
   await page.select('#w-emirate', 'dubai');
   await page.type('#w-pattern', 'aaaa');
+  await next(page);
   await page.type('#w-max', '60000');
   await page.type('#w-min', '70000');
+  await next(page);
+  check('request: budget order validated', (await stepNo(page)) === 2 && await page.$eval('#w-max', (e) => e.getAttribute('aria-invalid') === 'true'));
+  await retype(page, '#w-min', '30000');
+  check('request: live preview counts matches', (await text(page, '[data-testid=preview-matches]')).endsWith('1'));
+  await next(page);
+  await next(page);
+  check('request: empty contact step shows errors', (await page.$$('[aria-invalid=true]')).length === 3 && !!(await page.$('[data-testid=err-summary]')));
   await page.type('#w-name', 'Tester');
   await page.type('#w-mobile', '0501234567');
   await page.click('input[name=w-contactMethod][value=whatsapp]');
-  await page.click('#w-consent');
-  await page.click('[data-testid=wanted-form-submit]');
-  await sleep(200);
-  check('request: budget order validated', await page.$eval('#w-max', (e) => e.getAttribute('aria-invalid') === 'true'));
-  await retype(page, '#w-min', '30000');
-  check('request: live preview counts matches', (await text(page, '[data-testid=preview-matches]')).endsWith('1'));
-  await page.click('[data-testid=wanted-form-submit]');
+  await next(page);
+  await tap(page, '#w-consent');
+  await tap(page, '[data-testid=wanted-form-submit]');
   await page.waitForSelector('[data-testid=wanted-success]', { timeout: 2000 }).catch(() => {});
   const ok = (await page.$('[data-testid=wanted-success]')) ? await text(page, '[data-testid=wanted-success]') : '';
   check('request saved locally, pending review, not sent', ok.includes('this device only') && ok.includes('Pending review'), ok.slice(0, 80));
@@ -365,8 +493,10 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('own request matched to A 7777', (await page.$$eval('[data-testid=match-results] .match-item', (els) => els.map((e) => e.dataset.id))).join() === 'pc-001');
   await page.close();
 }
+});
 
 // 13. Smart matching
+section('13', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/matching?lang=en');
@@ -382,8 +512,10 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('listing tab reflected in URL', page.url().includes('listing=pc-014'));
   await page.close();
 }
+});
 
 // 14. Plate Studio
+section('14', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/studio?lang=en');
@@ -419,14 +551,19 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('studio: empty number shows error and disables download', await page.$eval('[data-testid=studio-download]', (b) => b.disabled) && !!(await page.$('#st-num-err')));
   await page.close();
 }
+});
 
 // 15. Listing trust, report, share card
+section('15', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/numbers/pc-001?lang=en');
   check('shows Pending verification, never Verified', !!(await page.$('[data-testid=pending-verification]')) && !(await page.$('[data-testid=verified-badge]')));
-  const av = await page.$eval('[data-testid=availability-btn]', (a) => decodeURIComponent(a.href));
+  await page.click('[data-testid=availability-btn]');
+  await page.waitForSelector('[data-testid=enq-text]');
+  const av = await page.$eval('[data-testid=enq-text]', (a) => a.value);
   check('ask-availability WhatsApp message includes plate & ref', av.includes('A 7777') && av.includes('PC-001'));
+  await page.keyboard.press('Escape'); await sleep(150);
   check('number identity shown', (await page.$$eval('[data-testid=identity] [data-trait]', (e) => e.map((x) => x.dataset.trait))).join() === 'repeated');
   await page.waitForSelector('[data-testid=share-img]', { timeout: 4000 }).catch(() => {});
   check('share card image rendered (1080×1350)', await page.$eval('[data-testid=share-img]', (i) => i.naturalWidth === 1080 && i.naturalHeight === 1350).catch(() => false));
@@ -448,8 +585,10 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('pending-review listing is not reachable', !!(await page.$('[data-testid=not-found]')));
   await page.close();
 }
+});
 
 // 16. v1.0 marketplace: accounts, roles, listing approval, favourites, compare, offers, concierge, valuation
+section('16', async () => {
 {
   const page = await newPage('desktop');
   const waitUrl = (re) => page.waitForFunction((r) => new RegExp(r).test(location.pathname + location.search), { timeout: 15000 }, re.source).then(() => true).catch(() => false);
@@ -504,6 +643,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   // Concierge request
   await go(page, '/find-my-number?lang=en');
   await fill('[data-testid=cg-pattern]', '7777');
+  await next(page, 'cg-next'); await next(page, 'cg-next');
   await page.type('[data-testid=cg-name]', 'Concierge Tester');
   await page.type('[data-testid=cg-phone]', '+971 50 123 4567');
   await tap(page, '[data-testid=cg-consent]');
@@ -532,6 +672,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   // Buyer cannot sell or administer
   await go(page, '/register?lang=en');
   await tap(page, '[data-testid=role-buyer]');
+  await next(page);
   await fill('[data-testid=rg-name]', 'Buyer One');
   await page.type('[data-testid=rg-email]', 'buyer@test.example');
   await page.type('[data-testid=rg-pw]', 'buyerpass123');
@@ -552,13 +693,16 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   // Seller registers and submits a listing → pending review, hidden from public
   await go(page, '/register?lang=en');
   await tap(page, '[data-testid=role-seller]');
+  await next(page);
   await fill('[data-testid=rg-name]', 'Seller One');
   await page.type('[data-testid=rg-email]', 'seller@test.example');
   await page.type('[data-testid=rg-pw]', 'weak');
   await tap(page, '[data-testid=rg-terms]');
   await tap(page, '[data-testid=rg-submit]');
   await sleep(300);
-  check('weak password rejected', !!(await page.$('[data-testid=auth-error]')));
+  check('weak password rejected', await page.$eval('#rg-pw', (e) => e.getAttribute('aria-invalid') === 'true'));
+  await tap(page, '[data-testid=rg-pw-toggle]');
+  check('password can be shown', await page.$eval('#rg-pw', (e) => e.type === 'text'));
   await retype(page, '[data-testid=rg-pw]', 'sellerpass123');
   await tap(page, '[data-testid=rg-submit]');
   check('seller registered → account', await waitUrl(/\/account/));
@@ -574,6 +718,8 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await page.type('[data-testid=lf-number]', '4242');
   await page.select('[data-testid=lf-category]', 'pattern').catch(() => {});
   await page.type('[data-testid=lf-price]', '42000');
+  await (await page.$('[data-testid=photo-input]')).uploadFile(join(process.cwd(), 'public/og-image.png'));
+  await page.waitForSelector('[data-testid=photo-preview]', { timeout: 5000 }).catch(() => {});
   await tap(page, '[data-testid=lf-confirm]');
   await tap(page, '[data-testid=lf-submit]');
   await page.waitForSelector('[data-testid=add-success]', { timeout: 3000 }).catch(() => {});
@@ -592,7 +738,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('wrong password rejected', !!(await page.$('[data-testid=auth-error]')));
   await retype(page, '[data-testid=li-pw]', 'adminpass123');
   await tap(page, '[data-testid=li-submit]');
-  await waitUrl(/^\/(?!login)/);
+  await waitUrl(/^(?!.*\/login)/);
   await go(page, '/admin?tab=listings&lang=en');
   await page.waitForSelector('[data-testid=admin-listings]', { timeout: 8000 }).catch(() => {});
   const approve = await page.$('[data-testid=admin-listings] [data-testid=approve]');
@@ -612,10 +758,12 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await fill('[data-testid=li-email]', 'buyer@test.example');
   await page.type('[data-testid=li-pw]', 'buyerpass123');
   await tap(page, '[data-testid=li-submit]');
-  await waitUrl(/^\/(?!login)/);
+  await waitUrl(/^(?!.*\/login)/);
   await go(page, '/numbers?q=4242&lang=en');
   const href = await page.$eval('[data-testid=number-card] a', (a) => a.getAttribute('href'));
   await go(page, href.slice(P.length) + '?lang=en');
+  await page.waitForSelector('.g-photo', { timeout: 3000 }).catch(() => {});
+  check('seller photo appears in the gallery', (await page.$$('.g-photo')).length === 1);
   await tap(page, '.buy-box [data-testid=fav-btn]');
   await tap(page, '[data-testid=offer-btn]');
   await page.waitForSelector('[data-testid=offer-amount]');
@@ -636,7 +784,7 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   await fill('[data-testid=li-email]', 'seller@test.example');
   await page.type('[data-testid=li-pw]', 'sellerpass123');
   await tap(page, '[data-testid=li-submit]');
-  await waitUrl(/^\/(?!login)/);
+  await waitUrl(/^(?!.*\/login)/);
   await go(page, '/account?tab=offers&lang=en');
   await page.waitForSelector('[data-testid=offer-accept]', { timeout: 5000 }).catch(() => {});
   const acc = await page.$('[data-testid=offer-accept]');
@@ -649,8 +797,44 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check('no console errors during marketplace flows', page.errors.length === 0, page.errors.join(' | '));
   await page.close();
 }
+});
+
+// 17. Calm mode and image failure
+section('17', async () => {
+{
+  const page = await newPage('desktop');
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await go(page, '/');
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getKeyframes().some((k) => ['transform', 'translate', 'scale', 'rotate'].some((p) => p in k && k[p] !== 'none'))).length);
+  check('reduced motion: nothing moves (short fades only)', moving === 0, moving);
+  const ext = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => !n.startsWith(location.origin)));
+  check('no file is loaded from another site', ext.length === 0, ext.join());
+  await page.setRequestInterception(true);
+  page.on('request', (q) => (q.url().endsWith('.webp') ? q.abort() : q.continue()));
+  await go(page, '/contact?lang=en');
+  check('page still works when photos fail', !(await page.$('.ph-media img')) && (await text(page, 'h1')).length > 0);
+  await page.close();
+}
+});
+
+// 18. Layout stability while pages load
+section('18', async () => {
+{
+  const page = await newPage('mobile');
+  const bad = [];
+  for (const r of ['/', '/numbers', '/numbers/pc-001', '/list-your-number', '/insights']) {
+    await page.evaluateOnNewDocument(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+    await go(page, r); await sleep(700);
+    const v = await page.evaluate(() => window.__cls);
+    if (v > 0.1) bad.push(`${r} ${v.toFixed(3)}`);
+  }
+  check('layout shift stays under 0.1', bad.length === 0, bad.join(', '));
+  await page.close();
+}
+});
 
 // 8. Crawl every internal link from every page
+section('8', async () => {
 {
   const page = await newPage('desktop');
   const seen = new Set();
@@ -667,8 +851,10 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   check(`all ${seen.size} internal links resolve`, bad.length === 0, bad.join(', '));
   await page.close();
 }
+});
 
 // 9. Static pre-rendered HTML (SEO)
+section('9', async () => {
 {
   const html = await (await fetch(BASE + '/numbers/pc-003/')).text();
   check('pre-rendered page has its own title/description/OG', html.includes('<title>3 888 · الشارقة') && html.includes('og:title') && html.includes('rel="canonical"'));
@@ -682,6 +868,14 @@ for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024,
   const robots = await (await fetch(BASE + '/robots.txt')).text();
   check('robots.txt references sitemap', robots.includes('Sitemap:'));
 }
+});
+
+const queue = sections.filter((x) => !only.length || only.includes(x.id));
+await Promise.all(Array.from({ length: Number(process.env.E2E_JOBS) || 4 }, async () => {
+  for (let x; (x = queue.shift());) {
+    try { await x.run(); } catch (e) { check(`part ${x.id} ran to the end`, false, String(e.stack || e).split('\n').slice(0, 6).join(' ')); }
+  }
+}));
 
 await browser.close();
 const failed = results.filter((r) => !r.ok);

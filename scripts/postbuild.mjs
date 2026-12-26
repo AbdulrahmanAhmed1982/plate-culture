@@ -101,7 +101,7 @@ mkdirSync(join(dist, 'demo/submissions'), { recursive: true });
 writeFileSync(join(dist, 'demo/submissions/index.html'), render({ path: '/demo/submissions', m: ar.meta.submissions }, { noindex: true }));
 
 // Account, auth and admin pages: real HTML so deep links work, but never indexed or in the sitemap.
-for (const [path, title] of [['/login', pa.nav.login], ['/register', pa.nav.register], ['/account', pa.nav.account], ['/admin', pa.nav.admin], ['/admin/setup', pa.nav.admin]]) {
+for (const [path, title] of [['/login', pa.nav.login], ['/register', pa.nav.register], ['/account', pa.nav.account], ['/enquiries', 'استفساراتي'], ['/admin', pa.nav.admin], ['/admin/setup', pa.nav.admin]]) {
   mkdirSync(join(dist, path), { recursive: true });
   writeFileSync(join(dist, path, 'index.html'), render({ path, m: { title: `${title} | PLATE CULTURE`, desc: title } }, { noindex: true }));
 }

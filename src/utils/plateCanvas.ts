@@ -1,5 +1,6 @@
 import type { EmirateId } from '../data/types';
 import type { PlateStyle } from '../components/Plate';
+import { PLATE_TEMPLATES } from '../data/plateTemplates';
 import en from '../i18n/en';
 import ar from '../i18n/ar';
 
@@ -12,6 +13,13 @@ const PALETTE: Record<PlateStyle, { bg: [string, string]; border: string; ink: s
   classic: { bg: ['#ffffff', '#f1f2f4'], border: '#101827', ink: '#101827', sub: '#3c4855', divider: 'rgba(16,24,39,.22)' },
   midnight: { bg: ['#1d2b39', '#101827'], border: '#C8A66A', ink: '#D7B77B', sub: 'rgba(215,183,123,.75)', divider: 'rgba(215,183,123,.35)' },
   champagne: { bg: ['#efdcb4', '#d2b27a'], border: '#101827', ink: '#101827', sub: '#3a3020', divider: 'rgba(16,24,39,.25)' },
+};
+
+/** Abu Dhabi's code block, toned for each finish. */
+const BLOCK: Record<PlateStyle, { bg: string; ink: string }> = {
+  classic: { bg: '#b3262e', ink: '#ffffff' },
+  midnight: { bg: '#C8A66A', ink: '#101827' },
+  champagne: { bg: '#101827', ink: '#D7B77B' },
 };
 
 const EN_FONT = "'Manrope', Arial, sans-serif";
@@ -63,28 +71,52 @@ export function drawPlate(ctx: CanvasRenderingContext2D, x: number, y: number, w
   roundRect(ctx, x, y, w, h, r); ctx.lineWidth = w * 0.006; ctx.strokeStyle = c.border; ctx.stroke();
   roundRect(ctx, x + w * 0.012, y + w * 0.012, w - w * 0.024, h - w * 0.024, r * 0.7); ctx.lineWidth = w * 0.0015; ctx.strokeStyle = c.divider; ctx.stroke();
 
-  const sideW = w * 0.26;
-  ctx.beginPath(); ctx.moveTo(x + sideW, y + h * 0.12); ctx.lineTo(x + sideW, y + h * 0.88); ctx.lineWidth = w * 0.0035; ctx.strokeStyle = c.divider; ctx.stroke();
-
+  const tpl = PLATE_TEMPLATES[p.emirate];
+  const style = p.style ?? 'classic';
+  const railW = (w * tpl.cols.rail) / 100, codeW = (w * tpl.cols.code) / 100, nameW = (w * tpl.cols.name) / 100;
+  const line = (lx: number) => { ctx.beginPath(); ctx.moveTo(lx, y + h * 0.14); ctx.lineTo(lx, y + h * 0.86); ctx.lineWidth = w * 0.0035; ctx.strokeStyle = c.divider; ctx.stroke(); };
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = c.ink;
-  const cx = x + sideW / 2;
-  // Arabic emirate name
-  ctx.direction = 'rtl';
-  fitFont(ctx, ar.emirates[p.emirate], 600, AR_FONT, w * 0.036, sideW * 0.86);
-  ctx.fillText(ar.emirates[p.emirate], cx, y + h * 0.19);
-  ctx.direction = 'ltr';
+
+  if (tpl.rail) {
+    ctx.save(); ctx.translate(x + w * 0.012 + railW / 2, y + h / 2); ctx.rotate(-Math.PI / 2); ctx.direction = 'ltr';
+    fitFont(ctx, 'UAE', 800, EN_FONT, w * 0.03, h * 0.7); ctx.fillText('UAE', 0, 0); ctx.restore();
+    line(x + w * 0.012 + railW);
+  }
   // Code
-  fitFont(ctx, p.code || '·', 800, EN_FONT, p.code.length > 1 ? w * 0.07 : w * 0.085, sideW * 0.8);
-  ctx.fillText(p.code || '·', cx, y + h * 0.56);
-  // English emirate name
-  ctx.fillStyle = c.sub;
-  fitFont(ctx, en.emirates[p.emirate].toUpperCase(), 700, EN_FONT, w * 0.023, sideW * 0.86);
-  ctx.fillText(en.emirates[p.emirate].toUpperCase(), cx, y + h * 0.85);
+  const codeX = x + railW;
+  if (tpl.block) {
+    roundRect(ctx, codeX + w * 0.018, y + w * 0.018, codeW - w * 0.018, h - w * 0.036, r * 0.6);
+    ctx.fillStyle = BLOCK[style].bg; ctx.fill();
+  }
+  ctx.fillStyle = tpl.block ? BLOCK[style].ink : c.ink;
+  ctx.direction = 'ltr';
+  fitFont(ctx, p.code || '·', 800, EN_FONT, w * (p.code.length > 1 ? 0.085 : 0.105), codeW * 0.8);
+  ctx.fillText(p.code || '·', codeX + codeW / 2 + (tpl.block ? w * 0.009 : 0), y + h * 0.53);
+
+  // Emirate name
+  const names = (cx: number, ay: number, ey: number, maxW: number, size: number) => {
+    ctx.fillStyle = c.ink; ctx.direction = 'rtl';
+    fitFont(ctx, ar.emirates[p.emirate], 600, AR_FONT, w * size, maxW);
+    ctx.fillText(ar.emirates[p.emirate], cx, ay);
+    ctx.fillStyle = c.sub; ctx.direction = 'ltr';
+    fitFont(ctx, en.emirates[p.emirate].toUpperCase(), 700, EN_FONT, w * size * 0.62, maxW);
+    ctx.fillText(en.emirates[p.emirate].toUpperCase(), cx, ey);
+  };
+  let dx = codeX + codeW, dw = x + w - dx, dy = 0.53;
+  if (tpl.name === 'mid') { names(dx + nameW / 2, y + h * 0.42, y + h * 0.66, nameW * 0.92, 0.042); dx += nameW; dw -= nameW; }
+  else line(dx);
+  if (tpl.name === 'end') { dw -= nameW; names(dx + dw + nameW / 2, y + h * 0.42, y + h * 0.66, nameW * 0.88, 0.042); line(dx + dw); }
+  if (tpl.name === 'top') {
+    ctx.fillStyle = c.ink; ctx.direction = 'rtl'; fitFont(ctx, ar.emirates[p.emirate], 600, AR_FONT, w * 0.032, dw * 0.4);
+    ctx.fillText(ar.emirates[p.emirate], dx + dw * 0.7, y + h * 0.17);
+    ctx.fillStyle = c.sub; ctx.direction = 'ltr'; fitFont(ctx, en.emirates[p.emirate].toUpperCase(), 700, EN_FONT, w * 0.022, dw * 0.45);
+    ctx.fillText(en.emirates[p.emirate].toUpperCase(), dx + dw * 0.32, y + h * 0.17);
+    dy = 0.61;
+  }
   // Digits
-  ctx.fillStyle = c.ink;
-  const digitsW = w - sideW;
-  fitFont(ctx, p.number, 800, EN_FONT, p.number.length >= 5 ? w * 0.165 : w * 0.19, digitsW * 0.88);
-  ctx.fillText(p.number, x + sideW + digitsW / 2, y + h * 0.53);
+  ctx.fillStyle = c.ink; ctx.direction = 'ltr';
+  fitFont(ctx, p.number, 800, EN_FONT, w * (tpl.name === 'top' ? 0.155 : p.number.length >= 5 ? 0.165 : 0.18), dw * 0.9);
+  ctx.fillText(p.number, dx + dw / 2, y + h * dy);
   ctx.restore();
 }
 

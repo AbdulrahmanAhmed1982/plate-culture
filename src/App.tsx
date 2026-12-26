@@ -16,6 +16,7 @@ import WantedNew from './pages/WantedNew';
 import Matching from './pages/Matching';
 import Studio from './pages/Studio';
 import Policy from './pages/Policy';
+import Enquiries from './pages/Enquiries';
 import NotFound from './pages/NotFound';
 import { Article, Compare, Faq, FindMyNumber, Guidelines, Insights, Sold, Valuation } from './pages/Content';
 import { AdminSetup, Login, Register } from './pages/Auth';
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="seller-guidelines" element={<Guidelines />} />
         <Route path="how-it-works" element={<HowItWorks />} />
         <Route path="about" element={<About />} />
+        <Route path="enquiries" element={<Enquiries />} />
         <Route path="contact" element={<Contact />} />
         <Route path="legal" element={<Legal />} />
         <Route path="privacy" element={<Policy kind="privacy" />} />

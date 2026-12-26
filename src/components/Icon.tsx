@@ -43,6 +43,8 @@ const paths: Record<string, JSX.Element> = {
   archive: <><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10h14V9M10 13h4" /></>,
   book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5" /></>,
   pen: <><path d="M12 19l7-7 3 3-7 7z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z" /></>,
+  home: <><path d="M4 11 12 4l8 7v9H4z" /><path d="M10 20v-6h4v6" /></>,
+  camera: <><path d="M4 8h4l1.5-3h5L16 8h4v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
   building: <><path d="M4 21V5l8-3v19M12 21h8V9l-8-3" /><path d="M8 8v.01M8 12v.01M8 16v.01M16 12v.01M16 16v.01" /></>,
 };
 
