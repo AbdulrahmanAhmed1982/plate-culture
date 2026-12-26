@@ -3,12 +3,15 @@ import en, { type Dict } from './en';
 import ar from './ar';
 import pEn, { type ProDict } from './pro-en';
 import pAr from './pro-ar';
+import uEn, { type UxDict } from './ux-en';
+import uAr from './ux-ar';
 
 export type Lang = 'ar' | 'en';
 export const DEFAULT_LANG: Lang = 'ar';
 const STORAGE_KEY = 'pc.lang';
 const dicts: Record<Lang, Dict> = { ar, en };
 const pro: Record<Lang, ProDict> = { ar: pAr, en: pEn };
+const ux: Record<Lang, UxDict> = { ar: uAr, en: uEn };
 
 function initialLang(): Lang {
   if (typeof window === 'undefined') return DEFAULT_LANG;
@@ -21,7 +24,7 @@ function initialLang(): Lang {
   return DEFAULT_LANG;
 }
 
-interface Ctx { lang: Lang; dir: 'rtl' | 'ltr'; t: Dict; p: ProDict; setLang: (l: Lang) => void; toggle: () => void }
+interface Ctx { lang: Lang; dir: 'rtl' | 'ltr'; t: Dict; p: ProDict; u: UxDict; setLang: (l: Lang) => void; toggle: () => void }
 const I18nContext = createContext<Ctx | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -37,7 +40,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((l: Lang) => setLangState(l), []);
   const toggle = useCallback(() => setLangState((l) => (l === 'ar' ? 'en' : 'ar')), []);
-  const value = useMemo(() => ({ lang, dir, t: dicts[lang], p: pro[lang], setLang, toggle }) as Ctx, [lang, dir, setLang, toggle]);
+  const value = useMemo(() => ({ lang, dir, t: dicts[lang], p: pro[lang], u: ux[lang], setLang, toggle }) as Ctx, [lang, dir, setLang, toggle]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

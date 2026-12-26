@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
+import PageHero from '../components/PageHero';
 import { NUMBERS, WANTED, plateLabel, refOf, wantedRef } from '../data/catalog';
 import { listLocalWanted } from '../services/wantedLocal';
 import { listingsFor, requestsFor } from '../utils/matching';
@@ -37,13 +38,11 @@ export default function Matching() {
 
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
+      <PageHero photo="match">
           <p className="eyebrow">{t.matching.eyebrow}</p>
           <h1>{t.matching.title}</h1>
           <p>{t.matching.lead}</p>
-        </div>
-      </section>
+      </PageHero>
 
       <div className="container matching-body">
         <div className="notice" role="note" data-testid="matching-notice"><Icon name="info" /><span>{t.matching.notice}</span></div>

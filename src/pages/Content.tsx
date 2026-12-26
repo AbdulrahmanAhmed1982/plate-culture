@@ -4,7 +4,7 @@ import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
 import { EMIRATES, plateLabel } from '../data/catalog';
 import type { EmirateId } from '../data/types';
-import { ARTICLES, getArticle } from '../data/insights';
+import { ARTICLES, articlePhoto, getArticle } from '../data/insights';
 import { clearCompare, toggleCompare, useListings, valuate } from '../services/market';
 import { useDB } from '../services/db';
 import { analyze } from '../utils/identity';
@@ -17,18 +17,19 @@ import StatusBadge from '../components/StatusBadge';
 import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 import Reveal, { stagger } from '../components/Reveal';
+import PageHero from '../components/PageHero';
+import Photo from '../components/Photo';
+import type { PhotoName } from '../data/photos';
 import NotFound from './NotFound';
 
-export function PageHead({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: string; children?: React.ReactNode }) {
+export function PageHead({ eyebrow, title, lead, photo, children }: { eyebrow?: string; title: string; lead?: string; photo?: PhotoName; children?: React.ReactNode }) {
   return (
-    <section className="page-hero lux-page-hero">
-      <div className="container">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="display-2">{title}</h1>
-        {lead && <p>{lead}</p>}
-        {children}
-      </div>
-    </section>
+    <PageHero photo={photo} className="lux-page-hero">
+      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+      <h1 className="display-2">{title}</h1>
+      {lead && <p>{lead}</p>}
+      {children}
+    </PageHero>
   );
 }
 
@@ -38,7 +39,7 @@ export function FindMyNumber() {
   useSeo(`${p.concierge.pageTitle} | PLATE CULTURE`, p.concierge.lead);
   return (
     <>
-      <PageHead eyebrow={p.concierge.eyebrow} title={p.concierge.title} lead={p.concierge.lead} />
+      <PageHead photo="find" eyebrow={p.concierge.eyebrow} title={p.concierge.title} lead={p.concierge.lead} />
       <section className="section">
         <div className="container narrow-form"><div className="form-card"><ConciergeForm /></div></div>
       </section>
@@ -59,7 +60,7 @@ export function Valuation() {
   function onSubmit(e: FormEvent) { e.preventDefault(); if (valid) setRun({ ...f }); }
   return (
     <>
-      <PageHead eyebrow={V.eyebrow} title={V.title} lead={V.lead} />
+      <PageHead photo="wheel" eyebrow={V.eyebrow} title={V.title} lead={V.lead} />
       <section className="section">
         <div className="container val-layout">
           <form className="form-card val-form" onSubmit={onSubmit} noValidate data-testid="valuation-form">
@@ -119,7 +120,7 @@ export function Compare() {
   const items = ids.map((id) => all.find((n) => n.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
   return (
     <>
-      <PageHead title={C.title} lead={C.lead} />
+      <PageHead photo="match" title={C.title} lead={C.lead} />
       <section className="section">
         <div className="container">
           {items.length === 0 ? (
@@ -160,7 +161,7 @@ export function Sold() {
   const sold = useListings().filter((n) => n.status === 'sold');
   return (
     <>
-      <PageHead title={p.sold.title} lead={p.sold.lead} />
+      <PageHead photo="tail" title={p.sold.title} lead={p.sold.lead} />
       <section className="section">
         <div className="container">
           {sold.length ? <div className="grid-cards" data-testid="sold-grid">{sold.map((n) => <NumberCard key={n.id} n={n} />)}</div>
@@ -177,13 +178,13 @@ export function Insights() {
   useSeo(`${p.insights.title} | PLATE CULTURE`, p.insights.lead);
   return (
     <>
-      <PageHead eyebrow={p.insights.eyebrow} title={p.insights.title} lead={p.insights.lead} />
+      <PageHead photo="marina" eyebrow={p.insights.eyebrow} title={p.insights.title} lead={p.insights.lead} />
       <section className="section">
         <div className="container insight-grid two">
           {ARTICLES.map((a, i) => (
             <Reveal key={a.slug} delay={stagger(i, 0.06)}>
               <Link to={`/insights/${a.slug}`} className="insight-card" data-testid="insight-card">
-                <div className="ic-visual"><Plate code={a.plate.code} number={a.plate.number} emirate={a.plate.emirate} variant={i % 3 === 1 ? 'champagne' : i % 3 === 2 ? 'midnight' : 'classic'} /></div>
+                <div className="ic-visual"><Photo name={articlePhoto(a.slug)} sizes="(max-width: 900px) 100vw, 50vw" decorative /><Plate code={a.plate.code} number={a.plate.number} emirate={a.plate.emirate} variant={i % 3 === 1 ? 'champagne' : i % 3 === 2 ? 'midnight' : 'classic'} /></div>
                 <div className="ic-body">
                   <span className="ic-tag">{a.tag[lang]} · {fmt(p.insights.minutes, { n: a.minutes })}</span>
                   <h2>{a.title[lang]}</h2>
@@ -208,15 +209,13 @@ export function Article() {
   if (!a) return <NotFound />;
   return (
     <article>
-      <section className="page-hero lux-page-hero article-hero">
-        <div className="container">
+      <PageHero photo={articlePhoto(a.slug)} className="lux-page-hero article-hero">
           <Link to="/insights" className="link-arrow back"><Icon name="arrow" className="flip-rtl rot180" />{p.insights.back}</Link>
           <p className="eyebrow">{a.tag[lang]} · {fmt(p.insights.minutes, { n: a.minutes })}</p>
           <h1 className="display-2">{a.title[lang]}</h1>
           <p>{a.excerpt[lang]}</p>
           <div className="article-plate"><Plate code={a.plate.code} number={a.plate.number} emirate={a.plate.emirate} variant="midnight" /></div>
-        </div>
-      </section>
+      </PageHero>
       <section className="section">
         <div className="container prose" data-testid="article-body">
           {a.body[lang].map((para, i) => <p key={i}>{para}</p>)}
@@ -233,7 +232,7 @@ export function Faq() {
   useSeo(`${p.faq.title} | PLATE CULTURE`, p.faq.items[0].a);
   return (
     <>
-      <PageHead title={p.faq.title} />
+      <PageHead photo="how" title={p.faq.title} />
       <section className="section">
         <div className="container prose faq" data-testid="faq">
           {p.faq.items.map((x, i) => (
@@ -250,7 +249,7 @@ export function Guidelines() {
   useSeo(`${p.guidelines.title} | PLATE CULTURE`, p.guidelines.lead);
   return (
     <>
-      <PageHead title={p.guidelines.title} lead={p.guidelines.lead} />
+      <PageHead photo="match" title={p.guidelines.title} lead={p.guidelines.lead} />
       <section className="section">
         <div className="container guide-list" data-testid="guidelines">
           {p.guidelines.items.map((x, i) => (

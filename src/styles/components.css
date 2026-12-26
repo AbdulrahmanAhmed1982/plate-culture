@@ -96,25 +96,32 @@ html[lang='ar'] .site-footer h3 { letter-spacing: 0; font-size: .95rem; }
 @media (max-width: 900px) { .site-footer .top { grid-template-columns: 1fr 1fr; } .site-footer .brand { grid-column: 1 / -1; } }
 @media (max-width: 480px) { .site-footer .top { gap: 2rem 1.25rem; padding-top: 3rem; } }
 
-/* ---------- Plate visual ---------- */
+/* ---------- Plate visual (arrangement per emirate: data/plateTemplates.ts) ---------- */
 .plate {
-  --pw: 100%;
   direction: ltr; unicode-bidi: isolate;
-  width: var(--pw); aspect-ratio: 4.4 / 1;
-  display: grid; grid-template-columns: 26% 1fr; align-items: stretch;
+  width: 100%; aspect-ratio: 4.4 / 1;
+  display: grid; grid-template-columns: var(--cols); align-items: stretch;
   background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 100%);
-  border-radius: clamp(8px, 1.4cqi, 14px);
-  border: 2px solid #101827; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4px rgba(16,24,39,.18), 0 12px 28px -14px rgba(16,24,39,.45);
+  border-radius: clamp(6px, 1.4cqi, 14px);
+  border: 2px solid #101827; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(16,24,39,.16), 0 12px 28px -14px rgba(16,24,39,.45);
   container-type: inline-size; overflow: hidden; position: relative; color: #101827;
 }
-.plate .side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqi; border-inline-end: 1.5px solid rgba(16,24,39,.22); padding: 1.4cqi 1cqi; }
-.plate .em-ar { font-family: var(--font-ar); font-weight: 600; white-space: nowrap; font-size: 4.2cqi; line-height: 1; color: #101827; }
-.plate .em-en { font-family: var(--font-en); font-weight: 700; font-size: 2.3cqi; letter-spacing: .04em; line-height: 1; color: #3c4855; text-transform: uppercase; white-space: nowrap; }
-.plate .code { font-family: var(--font-plate); font-weight: 800; font-size: 9.5cqi; line-height: 1; letter-spacing: .02em; }
-.plate .digits { display: flex; align-items: center; justify-content: center; font-family: var(--font-plate); font-weight: 800; font-size: 19cqi; letter-spacing: .04em; line-height: 1; font-variant-numeric: tabular-nums lining-nums; padding-inline: 3cqi; white-space: nowrap; }
+.plate > span { min-width: 0; }
+.plate .rail { writing-mode: vertical-rl; transform: rotate(180deg); display: grid; place-items: center; font: 800 2.7cqw/1 var(--font-en); /* cqw: cqi would follow the vertical text */ min-height: 0; letter-spacing: .14em; background: #101827; color: #fff; }
+.plate .code { display: grid; place-items: center; font-family: var(--font-plate); font-weight: 800; font-size: 11.5cqi; line-height: 1; letter-spacing: .01em; }
+.plate.code-long .code { font-size: 8.4cqi; }
+.plate .em { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5cqi; }
+.plate .em-ar { font-family: var(--font-ar); font-weight: 700; white-space: nowrap; font-size: 4.1cqi; line-height: 1.1; }
+.plate .em-en { font-family: var(--font-en); font-weight: 700; font-size: 2.2cqi; letter-spacing: .03em; line-height: 1; color: #3c4855; text-transform: uppercase; white-space: nowrap; }
+.plate .digits { display: flex; align-items: center; justify-content: center; font-family: var(--font-plate); font-weight: 800; font-size: 19cqi; letter-spacing: .03em; line-height: 1; font-variant-numeric: tabular-nums lining-nums; padding-inline: 1.5cqi; white-space: nowrap; }
 .plate.len-5 .digits { font-size: 16.5cqi; }
-.plate .demo-mark { position: absolute; inset-inline-end: 2cqi; top: 2cqi; font-family: var(--font-en); font-size: 2.6cqi; font-weight: 800; letter-spacing: .14em; color: var(--gold-ink); background: rgba(200,166,106,.14); border-radius: 99px; padding: .5cqi 1.6cqi; }
-.plate.code-long .code { font-size: 7.5cqi; }
+.plate.has-block .code { background: #b3262e; color: #fff; }
+.plate.name-end .em { padding-inline-end: 1cqi; }
+.plate.name-top { grid-template-rows: 30% 1fr; }
+.plate.name-top .code { grid-row: 1 / 3; border-right: 1.5px solid rgba(16,24,39,.2); }
+.plate.name-top .em { grid-column: 2; flex-direction: row; gap: 2.4cqi; padding-top: 1.6cqi; }
+.plate.name-top .digits { grid-column: 2; font-size: 15.5cqi; padding-bottom: 1cqi; }
+.plate .demo-mark { position: absolute; right: 0; top: 0; font: 800 2.1cqi/1 var(--font-en); letter-spacing: .12em; color: #6d5429; background: #f1e3c6; border-bottom-left-radius: 1.6cqi; padding: .9cqi 1.8cqi .8cqi 1.6cqi; }
 
 /* ---------- Number card ---------- */
 .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s; position: relative; }
@@ -242,10 +249,11 @@ html[lang='ar'] .eyebrow { letter-spacing: 0; font-size: .9rem; }
 }
 @media (max-width: 360px) { .logo-word { display: none; } }
 
-/* Plate style variants (Plate Studio) — brand styles, not official designs */
-.plate.pv-midnight { background: linear-gradient(180deg, #1d2b39 0%, #101827 100%); border-color: var(--gold); color: var(--gold-2); box-shadow: inset 0 0 0 3px #101827, inset 0 0 0 4px rgba(215,183,123,.35), 0 12px 28px -14px rgba(0,0,0,.6); }
-.plate.pv-midnight .side { border-color: rgba(215,183,123,.35); }
-.plate.pv-midnight .em-ar { color: var(--gold-2); }
+/* Plate style variants (Plate Studio): brand styles, not official designs */
+.plate.pv-midnight { background: linear-gradient(180deg, #1d2b39 0%, #101827 100%); border-color: var(--gold); color: var(--gold-2); box-shadow: inset 0 0 0 2px #101827, inset 0 0 0 3px rgba(215,183,123,.35), 0 12px 28px -14px rgba(0,0,0,.6); }
 .plate.pv-midnight .em-en { color: rgba(215,183,123,.75); }
+.plate.pv-midnight.has-block .code, .plate.pv-midnight .rail { background: #C8A66A; color: #101827; }
+.plate.pv-midnight.name-top .code { border-color: rgba(215,183,123,.35); }
 .plate.pv-champagne { background: linear-gradient(180deg, #efdcb4 0%, #d2b27a 100%); border-color: #101827; }
 .plate.pv-champagne .em-en { color: #3a3020; }
+.plate.pv-champagne.has-block .code, .plate.pv-champagne .rail { background: #101827; color: #D7B77B; }

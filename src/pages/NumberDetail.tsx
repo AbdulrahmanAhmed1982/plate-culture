@@ -1,16 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { m } from 'framer-motion';
 import { Link, useParams } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo, absoluteUrl } from '../hooks/useSeo';
 import { WANTED, plateLabel, refOf, wantedRef } from '../data/catalog';
 import { useAuth } from '../services/auth';
 import { useDB } from '../services/db';
-import { createReport, findListing, makeOffer, recordView, sendInquiry, statsFor, useListings } from '../services/market';
+import { createReport, findListing, makeOffer, recordView, statsFor, useListings } from '../services/market';
 import FavButton from '../components/FavButton';
 import { CompareToggle } from '../components/CompareBar';
 import { SellerTag } from '../components/NumberCard';
-import { isUaeMobile } from '../utils/validation';
 import { analyze } from '../utils/identity';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlateNumber } from '../data/types';
@@ -23,12 +21,12 @@ import MatchReasons from '../components/MatchReasons';
 import { budgetText, lookingForText } from '../utils/wanted';
 import { similarTo } from '../utils/filters';
 import { formatDate, formatPrice, formatPriceInline } from '../utils/format';
-import { enquiryMessage, whatsappConfigured, whatsappLink as whatsappLinkFor } from '../utils/whatsapp';
+import { whatsappConfigured } from '../utils/whatsapp';
 import { SITE } from '../config/site';
-import Plate from '../components/Plate';
 import StatusBadge from '../components/StatusBadge';
 import NumberCard from '../components/NumberCard';
-import WhatsAppButton from '../components/WhatsAppButton';
+import PlateGallery from '../components/PlateGallery';
+import { useEnquiry } from '../components/Enquiry';
 import ShareButton from '../components/ShareButton';
 import Icon from '../components/Icon';
 import NotFound from './NotFound';
@@ -49,7 +47,7 @@ function Detail({ n }: { n: PlateNumber }) {
   const navTo = useNavigate();
   const loc = useLocation();
   const [offerOpen, setOfferOpen] = useState(false);
-  const [inqOpen, setInqOpen] = useState(false);
+  const enquiry = useEnquiry();
   useEffect(() => { recordView(user?.id ?? null, n.id); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n.id]);
   useEffect(() => { if (loc.hash === '#contact') setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200); }, [loc.hash]);
@@ -69,7 +67,6 @@ function Detail({ n }: { n: PlateNumber }) {
   const similar = similarTo(n, NUMBERS, 4);
   const url = absoluteUrl(`/numbers/${n.id}`);
   const sold = n.status === 'sold';
-  const msg = enquiryMessage(label);
   const [reportOpen, setReportOpen] = useState(false);
   const wantedMatches = requestsFor(n, WANTED).slice(0, 3);
 
@@ -85,10 +82,7 @@ function Detail({ n }: { n: PlateNumber }) {
           <div className="detail-stage">
             <span className="ref-line">{refOf(n)} · {t.emirates[n.emirate].toUpperCase()}</span>
             <h1 className="visually-hidden">{label} — {t.emirates[n.emirate]}</h1>
-            <m.div initial={{ opacity: 0, rotateX: -35, y: 16 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="detail-plate" style={{ perspective: 800 }}>
-              <Plate code={n.code} number={n.number} emirate={n.emirate} demo={SITE.demoMode && n.source !== 'member'} label={`${label} — ${t.emirates[n.emirate]}`} />
-            </m.div>
-            <div className="floor" aria-hidden="true" />
+            <PlateGallery key={n.id} n={n} label={label} />
           </div>
         </div>
       </section>
@@ -191,17 +185,17 @@ function Detail({ n }: { n: PlateNumber }) {
             <StatusBadge status={n.status} />
           </div>
           <div className="actions" id="contact">
-            {!sold && !hidden && <button type="button" className="btn btn-dark btn-lg btn-block" onClick={() => setInqOpen(true)} data-testid="inquiry-btn"><Icon name="chat" />{p.detail.message}</button>}
+            {!sold && !hidden && <button type="button" className="btn btn-wa btn-lg btn-block" onClick={() => enquiry.open(n)} data-testid="enquire-btn"><Icon name="whatsapp" />{t.common.enquire}</button>}
+            {!sold && !hidden && <button type="button" className="btn btn-dark btn-block" onClick={() => enquiry.open(n, { mode: 'form' })} data-testid="inquiry-btn"><Icon name="chat" />{p.detail.message}</button>}
             {!sold && !hidden && <button type="button" className="btn btn-gold btn-block" onClick={() => (user ? setOfferOpen(true) : needLogin())} data-testid="offer-btn"><Icon name="tag" />{p.detail.makeOffer}</button>}
-            {!sold && <WhatsAppButton text={msg} label={t.common.enquire} className="btn btn-wa btn-block" />}
             <div className="row2">
               <FavButton id={n.id} className="btn btn-outline fav-wide" withLabel />
               <CompareToggle id={n.id} className="btn btn-outline" />
             </div>
-            {!sold && (
-              <a className="btn btn-outline btn-block" href={whatsappLinkFor(fmt(t.trust.availabilityMsg, { plate: label, ref: refOf(n) }))} target="_blank" rel="noopener noreferrer" data-testid="availability-btn">
+            {!sold && !hidden && (
+              <button type="button" className="btn btn-outline btn-block" onClick={() => enquiry.open(n, { topics: ['availability'] })} data-testid="availability-btn">
                 <Icon name="check" />{t.trust.askAvailability}
-              </a>
+              </button>
             )}
             <div className="row2">
               <ShareButton title={fmt(t.detail.shareTitle, { plate: label })} url={url} className="btn btn-outline" />
@@ -227,16 +221,13 @@ function Detail({ n }: { n: PlateNumber }) {
       <Modal open={offerOpen} onClose={() => setOfferOpen(false)} title={fmt(p.detail.offerTitle, { plate: label })} testId="offer-dialog">
         <OfferForm n={n} onClose={() => setOfferOpen(false)} />
       </Modal>
-      <Modal open={inqOpen} onClose={() => setInqOpen(false)} title={fmt(p.detail.inqTitle, { plate: label })} testId="inquiry-dialog">
-        <InquiryForm n={n} onClose={() => setInqOpen(false)} />
-      </Modal>
       <Modal open={reportOpen} onClose={() => setReportOpen(false)} title={fmt(t.trust.reportTitle, { ref: refOf(n) })} testId="report-dialog">
         <ReportForm n={n} onClose={() => setReportOpen(false)} />
       </Modal>
 
       <div className="mobile-bar">
         <div className="p"><b className="num">{price}</b><span>{label} · {t.emirates[n.emirate]}</span></div>
-        {!sold ? <WhatsAppButton text={msg} label={t.common.enquire} className="btn btn-wa" /> : <StatusBadge status={n.status} />}
+        {!sold && !hidden ? <button type="button" className="btn btn-wa" onClick={() => enquiry.open(n)} data-testid="bar-enquire"><Icon name="whatsapp" />{t.common.enquire}</button> : <StatusBadge status={n.status} />}
       </div>
     </>
   );
@@ -328,38 +319,6 @@ function OfferForm({ n, onClose }: { n: PlateNumber; onClose: () => void }) {
       <div className="modal-actions">
         <button type="button" className="btn btn-outline" onClick={onClose}>{p.common.cancel}</button>
         <button type="submit" className="btn btn-dark" data-testid="offer-submit">{p.detail.offerSend}</button>
-      </div>
-    </form>
-  );
-}
-
-function InquiryForm({ n, onClose }: { n: PlateNumber; onClose: () => void }) {
-  const { p } = useI18n();
-  const { user } = useAuth();
-  const [f, setF] = useState({ name: user?.name ?? '', phone: user?.phone ?? '', message: '' });
-  const [err, setErr] = useState('');
-  const [done, setDone] = useState(false);
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (f.name.trim().length < 2 || !isUaeMobile(f.phone) || f.message.trim().length < 3) { setErr(p.detail.inqErr); return; }
-    sendInquiry(n, user, f);
-    setDone(true);
-  }
-  if (done) return (
-    <div className="success compact" role="status" data-testid="inquiry-success">
-      <div className="tick"><Icon name="check" /></div><p>{p.detail.inqSent}</p>
-      <button type="button" className="btn btn-dark" onClick={onClose}>{p.common.close}</button>
-    </div>
-  );
-  return (
-    <form noValidate onSubmit={onSubmit} className="modal-form" data-testid="inquiry-form">
-      <div className="field"><label htmlFor="iq-name">{p.detail.inqName}</label><input id="iq-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="iq-name" /></div>
-      <div className="field"><label htmlFor="iq-phone">{p.detail.inqPhone}</label><input id="iq-phone" className="input ltr-input" type="tel" placeholder="05X XXX XXXX" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} data-testid="iq-phone" /></div>
-      <div className="field"><label htmlFor="iq-msg">{p.detail.inqMsg}</label><textarea id="iq-msg" className="textarea" maxLength={800} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} data-testid="iq-msg" /></div>
-      {err && <p className="error" role="alert"><Icon name="alert" />{err}</p>}
-      <div className="modal-actions">
-        <button type="button" className="btn btn-outline" onClick={onClose}>{p.common.cancel}</button>
-        <button type="submit" className="btn btn-dark" data-testid="iq-submit">{p.detail.inqSend}</button>
       </div>
     </form>
   );

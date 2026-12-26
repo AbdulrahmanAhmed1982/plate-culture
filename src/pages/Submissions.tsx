@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
 import { clearAll, list, toCsv, type StoredSubmission } from '../services/submissions';
 import { clearLocalWanted } from '../services/wantedLocal';
+import { clearPhotos, loadPhotos } from '../services/photos';
+import PageHero from '../components/PageHero';
 import Icon from '../components/Icon';
 
 /** Test-only viewer for locally saved submissions. Not linked in navigation; noindex. */
@@ -19,13 +21,13 @@ export default function Submissions() {
 
   return (
     <>
-      <section className="page-hero"><div className="container"><h1>{t.submissions.title}</h1><p>{t.submissions.lead}</p></div></section>
+      <PageHero><h1>{t.submissions.title}</h1><p>{t.submissions.lead}</p></PageHero>
       <section className="section tight">
         <div className="container" style={{ display: 'grid', gap: '1rem' }}>
           <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap' }}>
             <button className="btn btn-dark btn-sm" disabled={!items.length} onClick={() => download('plate-culture-submissions.json', JSON.stringify(items, null, 2), 'application/json')}><Icon name="download" />{t.submissions.exportJson}</button>
             <button className="btn btn-outline btn-sm" disabled={!items.length} onClick={() => download('plate-culture-submissions.csv', '\uFEFF' + toCsv(items), 'text/csv')}><Icon name="download" />{t.submissions.exportCsv}</button>
-            <button className="btn btn-outline btn-sm" disabled={!items.length} onClick={() => { if (window.confirm(t.submissions.confirmClear)) { clearAll(); clearLocalWanted(); setItems([]); } }}><Icon name="trash" />{t.submissions.clear}</button>
+            <button className="btn btn-outline btn-sm" disabled={!items.length} onClick={() => { if (window.confirm(t.submissions.confirmClear)) { clearAll(); clearLocalWanted(); void clearPhotos((id) => !id.startsWith('m-')); setItems([]); } }}><Icon name="trash" />{t.submissions.clear}</button>
           </div>
           {!items.length && <p className="hint" data-testid="subs-empty">{t.submissions.empty}</p>}
           {items.map((s) => (
@@ -39,10 +41,18 @@ export default function Submissions() {
                   <div key={k}><dt>{k}</dt><dd>{String(v) || '—'}</dd></div>
                 ))}
               </dl>
+              {Number(s.data.photos) > 0 && <Thumbs id={s.id} />}
             </article>
           ))}
         </div>
       </section>
     </>
   );
+}
+
+function Thumbs({ id }: { id: string }) {
+  const { u } = useI18n();
+  const [photos, setPhotos] = useState<string[]>([]);
+  useEffect(() => { void loadPhotos(id).then(setPhotos); }, [id]);
+  return <div className="thumbs" data-testid="sub-photos">{photos.map((x, i) => <img key={i} src={x} alt={u.photos.label} />)}</div>;
 }

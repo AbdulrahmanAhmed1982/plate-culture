@@ -1,8 +1,15 @@
 import type { CategoryId, EmirateId, ListingStatus, PlateNumber } from '../data/types';
 import { matchPattern, normalisePattern, toLatinDigits } from './patterns';
 import { analyze, type TraitId } from './identity';
+import { codesFor, codeTypeOf, codeTypesFor, type CodeType } from '../data/plateCodes';
 
 export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'popular';
+
+/** request = only "price on request" · listed = only listings that show a price */
+export type Pricing = 'listed' | 'request';
+export type SellerType = 'owner' | 'dealer';
+export const PRICINGS: Pricing[] = ['listed', 'request'];
+export const SELLER_TYPES: SellerType[] = ['owner', 'dealer'];
 
 export interface Filters {
   q: string;
@@ -13,6 +20,9 @@ export interface Filters {
   statuses: ListingStatus[];
   featuredOnly: boolean;
   digits: number | null;
+  codeType: CodeType | null; // letters or numbers (depends on the emirate)
+  pricing: Pricing | null;
+  sellers: SellerType[];     // who published it; sample listings have no seller type
   code: string;          // exact plate code, e.g. "A" ("" = any)
   pattern: string;       // shape / wildcard pattern, e.g. "AABB", "77??" ("" = any)
   traits: TraitId[];     // number identity traits, e.g. repeated, palindrome
@@ -24,7 +34,7 @@ export interface Filters {
 
 export const EMPTY_FILTERS: Filters = {
   q: '', emirates: [], categories: [], minPrice: null, maxPrice: null,
-  statuses: [], featuredOnly: false, digits: null, code: '', pattern: '', traits: [], starts: '', ends: '', contains: '', sort: 'featured',
+  statuses: [], featuredOnly: false, digits: null, codeType: null, pricing: null, sellers: [], code: '', pattern: '', traits: [], starts: '', ends: '', contains: '', sort: 'featured',
 };
 
 /** Normalise user search text: Arabic-Indic digits → Latin, strip spaces/dashes, uppercase. */
@@ -57,34 +67,66 @@ export function matchesQuery(n: PlateNumber, q: string): boolean {
   return n.number.includes(nq) || ref.includes(nq);
 }
 
+/** null for sample listings: we never guess who the seller is. */
+export const sellerTypeOf = (n: PlateNumber): SellerType | null =>
+  n.source === 'member' ? (n.sellerRole === 'dealer' ? 'dealer' : 'owner') : null;
+
+/** Does one listing pass every active filter? */
+export function matchesFilters(n: PlateNumber, f: Filters): boolean {
+  if (!matchesQuery(n, f.q)) return false;
+  if (f.emirates.length && !f.emirates.includes(n.emirate)) return false;
+  if (f.categories.length && !f.categories.includes(n.category)) return false;
+  if (f.statuses.length && !f.statuses.includes(n.status)) return false;
+  if (f.featuredOnly && !n.featured) return false;
+  if (f.codeType && codeTypeOf(n.code) !== f.codeType) return false;
+  if (f.pricing && (n.price == null) !== (f.pricing === 'request')) return false;
+  if (f.sellers.length) {
+    const who = sellerTypeOf(n);
+    if (!who || !f.sellers.includes(who)) return false;
+  }
+  if (f.code && n.code.toUpperCase() !== f.code.toUpperCase()) return false;
+  if (f.pattern) {
+    const p = normalisePattern(f.pattern);
+    if (!p || !matchPattern(n.number, p)) return false;
+  }
+  if (f.traits.length) {
+    const tr = analyze(n.number);
+    if (!f.traits.every((x) => tr.includes(x))) return false;
+  }
+  if (f.starts && !n.number.startsWith(f.starts)) return false;
+  if (f.ends && !n.number.endsWith(f.ends)) return false;
+  if (f.contains && !n.number.includes(f.contains)) return false;
+  // A price range only returns listings that show a price.
+  if (f.minPrice != null && (n.price == null || n.price < f.minPrice)) return false;
+  if (f.maxPrice != null && (n.price == null || n.price > f.maxPrice)) return false;
+  if (f.digits != null) {
+    if (f.digits >= 5 ? n.number.length < 5 : n.number.length !== f.digits) return false;
+  }
+  return true;
+}
+
 export function applyFilters(list: PlateNumber[], f: Filters, popularity?: Record<string, number>): PlateNumber[] {
-  const out = list.filter((n) => {
-    if (!matchesQuery(n, f.q)) return false;
-    if (f.emirates.length && !f.emirates.includes(n.emirate)) return false;
-    if (f.categories.length && !f.categories.includes(n.category)) return false;
-    if (f.statuses.length && !f.statuses.includes(n.status)) return false;
-    if (f.featuredOnly && !n.featured) return false;
-    if (f.code && n.code.toUpperCase() !== f.code.toUpperCase()) return false;
-    if (f.pattern) {
-      const p = normalisePattern(f.pattern);
-      if (!p || !matchPattern(n.number, p)) return false;
-    }
-    if (f.traits.length) {
-      const tr = analyze(n.number);
-      if (!f.traits.every((x) => tr.includes(x))) return false;
-    }
-    if (f.starts && !n.number.startsWith(f.starts)) return false;
-    if (f.ends && !n.number.endsWith(f.ends)) return false;
-    if (f.contains && !n.number.includes(f.contains)) return false;
-    // A price range only returns listings that show a price.
-    if (f.minPrice != null && (n.price == null || n.price < f.minPrice)) return false;
-    if (f.maxPrice != null && (n.price == null || n.price > f.maxPrice)) return false;
-    if (f.digits != null) {
-      if (f.digits >= 5 ? n.number.length < 5 : n.number.length !== f.digits) return false;
-    }
-    return true;
-  });
-  return sortNumbers(out, f.sort, popularity);
+  return sortNumbers(list.filter((n) => matchesFilters(n, f)), f.sort, popularity);
+}
+
+/** Live count for one option: how many results you would get with this change, all other filters kept. */
+export const countWith = (list: PlateNumber[], f: Filters, patch: Partial<Filters>): number => {
+  const next = reconcile({ ...f, ...patch }).filters;
+  return list.reduce((sum, n) => sum + Number(matchesFilters(n, next)), 0);
+};
+
+/**
+ * Keeps the filters possible for the chosen emirate(s): a code or code type the emirate does not use is cleared
+ * (and reported so the page can say so), and a price range is dropped when only "price on request" is wanted.
+ */
+export function reconcile(f: Filters): { filters: Filters; dropped: string[] } {
+  const next = { ...f };
+  const dropped: string[] = [];
+  if (next.codeType && !codeTypesFor(...next.emirates).includes(next.codeType)) next.codeType = null;
+  if (next.code && next.emirates.length && !codesFor(...next.emirates).includes(next.code)) { dropped.push(next.code); next.code = ''; }
+  if (next.code && next.codeType && codeTypeOf(next.code) !== next.codeType) next.code = '';
+  if (next.pricing === 'request') { next.minPrice = null; next.maxPrice = null; }
+  return { filters: next, dropped };
 }
 
 const statusRank: Record<ListingStatus, number> = { available: 0, 'under-negotiation': 1, sold: 2, 'pending-review': 3 };
@@ -137,6 +179,9 @@ export function filtersFromParams(
     maxPrice: num(p.get('max')),
     featuredOnly: p.get('featured') === '1',
     digits: num(p.get('digits')),
+    codeType: list(p.get('ctype'), ['letter', 'number'] as const)[0] ?? null,
+    pricing: list(p.get('pricing'), PRICINGS)[0] ?? null,
+    sellers: list(p.get('seller'), SELLER_TYPES),
     code: (p.get('code') ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3),
     pattern: normalisePattern(p.get('pattern') ?? ''),
     traits: list(p.get('trait'), allowed.traits),
@@ -158,6 +203,9 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
   if (f.maxPrice != null) p.set('max', String(f.maxPrice));
   if (f.featuredOnly) p.set('featured', '1');
   if (f.digits != null) p.set('digits', String(f.digits));
+  if (f.codeType) p.set('ctype', f.codeType);
+  if (f.pricing) p.set('pricing', f.pricing);
+  if (f.sellers.length) p.set('seller', f.sellers.join(','));
   if (f.code) p.set('code', f.code);
   if (f.pattern) p.set('pattern', f.pattern);
   if (f.traits.length) p.set('trait', f.traits.join(','));
@@ -171,7 +219,7 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
 export function activeFilterCount(f: Filters): number {
   return (f.q ? 1 : 0) + f.emirates.length + f.categories.length + f.statuses.length +
     (f.minPrice != null ? 1 : 0) + (f.maxPrice != null ? 1 : 0) + (f.featuredOnly ? 1 : 0) + (f.digits != null ? 1 : 0) +
-    (f.code ? 1 : 0) + (f.pattern ? 1 : 0) + f.traits.length + (f.starts ? 1 : 0) + (f.ends ? 1 : 0) + (f.contains ? 1 : 0);
+    (f.codeType ? 1 : 0) + (f.pricing ? 1 : 0) + f.sellers.length + (f.code ? 1 : 0) + (f.pattern ? 1 : 0) + f.traits.length + (f.starts ? 1 : 0) + (f.ends ? 1 : 0) + (f.contains ? 1 : 0);
 }
 
 /** Similar numbers: same category first, then same emirate, then closest price. */

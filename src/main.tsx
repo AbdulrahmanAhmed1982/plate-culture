@@ -20,6 +20,7 @@ import './styles/pages.css';
 import './styles/features.css';
 import './styles/premium.css';
 import './styles/market.css';
+import './styles/ux.css';
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import { I18nProvider } from './i18n';
 import { AuthProvider } from './services/auth';

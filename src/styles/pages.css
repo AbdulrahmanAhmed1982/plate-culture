@@ -108,18 +108,8 @@ html[lang='ar'] .hero h1 { line-height: 1.2; letter-spacing: 0; font-weight: 700
 .cat-search .clear-q { width: 40px; height: 40px; border-radius: 10px; border: 0; background: #eef1f4; display: grid; place-items: center; margin-inline-end: .3rem; }
 .cat-search .clear-q svg { margin: 0; width: 16px; height: 16px; color: var(--navy); }
 .cat-body { padding-top: 4.5rem; padding-bottom: 5rem; }
-.cat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: start; }
-.filters { position: sticky; top: calc(var(--header-h) + 1rem); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.3rem; display: grid; gap: 1.4rem; max-height: calc(100vh - var(--header-h) - 2rem); overflow: auto; }
-.filters h2 { font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
-.filters .clear { font-size: .85rem; color: var(--gold-ink); background: none; border: 0; font-weight: 600; padding: .25rem; }
-.f-group { display: grid; gap: .7rem; }
-.f-group > .label { font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-html[lang='ar'] .f-group > .label { letter-spacing: 0; font-size: .9rem; }
-.f-group .chips .chip { min-height: 36px; font-size: .86rem; padding: 0 .8rem; }
 .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .price-row .input { min-height: 44px; padding: .5rem .75rem; font-size: .95rem; }
-.price-presets { display: flex; flex-wrap: wrap; gap: .4rem; }
-.price-presets .chip { min-height: 32px; font-size: .8rem; padding: 0 .7rem; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .toolbar .count { font-weight: 600; color: var(--navy); }
 .toolbar .right { display: flex; gap: .6rem; align-items: center; }
@@ -133,22 +123,8 @@ html[lang='ar'] .f-group > .label { letter-spacing: 0; font-size: .9rem; }
 .empty h2 { font-size: 1.3rem; }
 .empty p { color: var(--muted); max-width: 44ch; }
 .empty .row { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin-top: .4rem; }
-.sheet-head, .sheet-foot { display: none; }
 
-@media (max-width: 960px) {
-  .cat-layout { grid-template-columns: 1fr; }
-  .filter-toggle { display: inline-flex; }
-  .filters { position: fixed; inset: auto 0 0 0; top: auto; max-height: 88vh; border-radius: 22px 22px 0 0; z-index: 70; transform: translateY(105%); transition: transform .3s var(--ease); padding: 0; gap: 0; border: 0; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; visibility: hidden; }
-  .filters.open { transform: translateY(0); visibility: visible; }
-  .filters .sheet-scroll { overflow: auto; padding: 1.1rem 1.25rem; display: grid; gap: 1.4rem; }
-  .filters > h2.desk { display: none; }
-  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
-  .sheet-head h2 { font-size: 1.1rem; }
-  .sheet-head .x { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--white); display: grid; place-items: center; }
-  .sheet-head .x svg { width: 18px; height: 18px; }
-  .sheet-foot { display: grid; grid-template-columns: auto 1fr; gap: .6rem; padding: .9rem 1.25rem calc(.9rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-}
-@media (min-width: 961px) { .filters .sheet-scroll { display: grid; gap: 1.4rem; } }
+@media (max-width: 960px) { .filter-toggle { display: inline-flex; } }
 @media (max-width: 520px) { .toolbar .select { max-width: 52vw; } }
 
 /* ================= DETAIL ================= */
@@ -269,5 +245,5 @@ html[lang='ar'] .vm h2 { letter-spacing: 0; font-size: 1rem; }
 .sub-item dd { margin: 0; font-weight: 600; word-break: break-word; }
 
 /* grid children must be allowed to shrink below their content width */
-.hero .inner > *, .cat-layout > *, .detail-body > *, .form-layout > *, .contact-grid > * { min-width: 0; }
+.hero .inner > *, .detail-body > *, .form-layout > *, .contact-grid > * { min-width: 0; }
 .hero-search input { width: 100%; }

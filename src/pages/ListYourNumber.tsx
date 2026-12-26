@@ -1,12 +1,19 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
+import PageHero from '../components/PageHero';
 import { CATEGORIES, EMIRATES } from '../data/catalog';
 import type { CategoryId, EmirateId } from '../data/types';
 import { isEmail, isPlateCode, isPlateNumber, isPositivePrice, isUaeMobile } from '../utils/validation';
 import { submit } from '../services/submissions';
-import FormField, { aria } from '../components/FormField';
+import { savePhotos } from '../services/photos';
+import { useWizard } from '../hooks/useWizard';
+import { formatPrice } from '../utils/format';
+import { toLatinDigits } from '../utils/patterns';
+import FormField, { aria, CheckField, SegField } from '../components/FormField';
+import Stepper, { Review, StepNav, StepPanel } from '../components/Stepper';
+import PhotoUpload from '../components/PhotoUpload';
 import Plate from '../components/Plate';
 import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
@@ -26,16 +33,14 @@ const EMPTY: Form = {
 type Errors = Partial<Record<keyof Form, string>>;
 
 export default function ListYourNumber() {
-  const { t, p, lang } = useI18n();
+  const { t, p, u, lang } = useI18n();
   const { user } = useAuth();
   useSeo(t.meta.list.title, t.meta.list.desc);
   const [f, setF] = useState<Form>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
-  const [tried, setTried] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ id: string; delivery: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; delivery: string; photosKept: boolean } | null>(null);
   const [saveError, setSaveError] = useState('');
-  const summaryRef = useRef<HTMLDivElement>(null);
   const E = t.list.errors;
 
   function validate(v: Form): Errors {
@@ -58,50 +63,46 @@ export default function ListYourNumber() {
     return e;
   }
 
-  const set = <K extends keyof Form>(k: K, val: Form[K]) => {
-    const next = { ...f, [k]: val };
-    setF(next);
-    if (tried) setErrors(validate(next));
-  };
+  const S = u.steps.sell;
+  const w = useWizard<keyof Form>([
+    { key: 'plate', title: S.plate, fields: ['emirate', 'category', 'plateCode', 'plateNumber'] },
+    { key: 'price', title: S.price, fields: ['price', 'negotiable'] },
+    { key: 'you', title: S.you, fields: ['fullName', 'mobile', 'whatsapp', 'contactMethod', 'email'] },
+    { key: 'confirm', title: S.confirm, fields: ['authority', 'consent', 'terms'] },
+  ], validate(f), (k) => f[k] === '' || f[k] === false);
+  const errors = w.errors;
+  const set = <K extends keyof Form>(k: K, val: Form[K]) => setF((x) => ({ ...x, [k]: val }));
+  const tick = (k: keyof Form) => (w.ok(k) ? u.steps.ok : '');
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setTried(true);
-    const errs = validate(f);
-    setErrors(errs);
-    if (Object.keys(errs).length) {
-      requestAnimationFrame(() => {
-        summaryRef.current?.focus();
-        const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
-        first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-      return;
-    }
+    // Enter inside a field moves to the next step; only the last step sends.
+    if (!w.last) { w.next(); return; }
+    if (!w.finish()) return;
     setBusy(true); setSaveError('');
     const payload = {
       fullName: f.fullName.trim(), mobile: f.mobile.trim(), whatsapp: f.sameAsMobile ? f.mobile.trim() : f.whatsapp.trim(),
       plateCode: f.plateCode.trim().toUpperCase(), plateNumber: f.plateNumber.trim(), emirate: f.emirate, category: f.category,
       expectedPrice: f.onRequest ? null : Number(f.price.replace(/,/g, '')), priceOnRequest: f.onRequest, negotiable: f.negotiable === 'yes', additionalDetails: f.details.trim(),
-      preferredContact: f.contactMethod, email: f.email.trim(), confirmedAuthority: f.authority, consentToContact: f.consent, consentToPublishAfterReview: f.terms, status: 'pending-review',
+      preferredContact: f.contactMethod, email: f.email.trim(), photos: photos.length, confirmedAuthority: f.authority, consentToContact: f.consent, consentToPublishAfterReview: f.terms, status: 'pending-review',
     };
-    const res = await submit('listing', payload, lang);
+    const res = await submit('listing', payload, lang, photos);
+    if (!res.ok) { setBusy(false); setSaveError(E.saveFailed); return; }
+    const photosKept = !photos.length || res.delivery === 'sent' || await savePhotos(res.id, photos);
     setBusy(false);
-    if (!res.ok) { setSaveError(E.saveFailed); return; }
-    setDone({ id: res.id, delivery: res.delivery });
+    setDone({ id: res.id, delivery: res.delivery, photosKept });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const errCount = Object.keys(errors).length;
+  const digits = (v: string) => toLatinDigits(v).replace(/[^\d,]/g, '');
 
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
+      <PageHero photo="sell">
           <p className="eyebrow">{t.list.eyebrow}</p>
           <h1>{t.list.title}</h1>
           <p>{t.list.lead}</p>
-        </div>
-      </section>
+      </PageHero>
 
       <section className="container sell-paths" data-testid="sell-paths">
         <div className="sell-path primary">
@@ -134,127 +135,115 @@ export default function ListYourNumber() {
                 <div className="hint" style={{ marginBottom: '.35rem' }}>{t.list.successRef}</div>
                 <div className="refbox" data-testid="list-ref">{done.id}</div>
               </div>
+              {!done.photosKept && <p className="notice" role="alert"><Icon name="alert" /><span>{u.photos.errors.save}</span></p>}
               <p className="hint">{t.list.successNext}</p>
               <div className="submit-row" style={{ justifyContent: 'center' }}>
-                <button type="button" className="btn btn-dark" onClick={() => { setF(EMPTY); setDone(null); setTried(false); setErrors({}); }}>{t.list.another}</button>
-                <Link to="/numbers" className="btn btn-outline">{t.common.explore}</Link>
+                <button type="button" className="btn btn-dark" onClick={() => { setF(EMPTY); setPhotos([]); setDone(null); w.reset(); }}>{t.list.another}</button>
+                <Link to="/enquiries" className="btn btn-outline">{u.enquiry.mine}</Link>
               </div>
             </div>
           ) : (
-            <form noValidate onSubmit={onSubmit} data-testid="list-form">
-              {tried && errCount > 0 && (
-                <div className="err-summary" role="alert" tabIndex={-1} ref={summaryRef} data-testid="err-summary">
-                  <Icon name="alert" />{t.list.errorsSummary} ({errCount})
-                </div>
-              )}
-
-              <div className="form-section">
-                <h2><span className="no">1</span>{t.list.sections.you}</h2>
-                <FormField id="fullName" label={t.list.fields.fullName} error={errors.fullName}>
-                  <input className="input" autoComplete="name" placeholder={t.list.placeholders.fullName} value={f.fullName} onChange={(e) => set('fullName', e.target.value)} {...aria('fullName', errors.fullName)} />
-                </FormField>
-                <div className="grid-2">
-                  <FormField id="mobile" label={t.list.fields.mobile} error={errors.mobile} hint={t.list.hints.mobile}>
-                    <input className="input ltr-input" type="tel" inputMode="tel" autoComplete="tel" placeholder={t.list.placeholders.mobile} value={f.mobile} onChange={(e) => set('mobile', e.target.value)} {...aria('mobile', errors.mobile, t.list.hints.mobile)} />
-                  </FormField>
-                  <div className="field">
-                    <span className="label">{t.list.fields.whatsapp}</span>
-                    <label className="check" style={{ minHeight: 52, alignItems: 'center' }}>
-                      <input type="checkbox" checked={f.sameAsMobile} onChange={(e) => set('sameAsMobile', e.target.checked)} id="sameAsMobile" />
-                      <span>{t.list.fields.sameAsMobile}</span>
-                    </label>
-                  </div>
-                </div>
-                {!f.sameAsMobile && (
-                  <FormField id="whatsapp" label={t.list.fields.whatsapp} error={errors.whatsapp} hint={t.list.hints.mobile}>
-                    <input className="input ltr-input" type="tel" inputMode="tel" placeholder={t.list.placeholders.mobile} value={f.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} {...aria('whatsapp', errors.whatsapp, t.list.hints.mobile)} />
-                  </FormField>
-                )}
-              </div>
-
-              <div className="form-section">
-                <h2><span className="no">2</span>{t.list.sections.plate}</h2>
-                <div className="grid-2">
-                  <FormField id="emirate" label={t.list.fields.emirate} error={errors.emirate}>
-                    <select className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value as EmirateId)} {...aria('emirate', errors.emirate)}>
-                      <option value="">{t.list.placeholders.select}</option>
-                      {EMIRATES.map((em) => <option key={em} value={em}>{t.emirates[em]}</option>)}
-                    </select>
-                  </FormField>
-                  <FormField id="category" label={t.list.fields.category} error={errors.category}>
-                    <select className="select" value={f.category} onChange={(e) => set('category', e.target.value as CategoryId)} {...aria('category', errors.category)}>
-                      <option value="">{t.list.placeholders.select}</option>
-                      {CATEGORIES.map((c) => <option key={c} value={c}>{t.categories[c]}</option>)}
-                    </select>
-                  </FormField>
-                </div>
-                <div className="grid-plate">
-                  <FormField id="plateCode" label={t.list.fields.plateCode} error={errors.plateCode} hint={t.list.hints.plateCode} optional={t.common.optional}>
-                    <CodeSelect emirate={f.emirate} needsEmirate value={f.plateCode} onChange={(v) => set('plateCode', v)} empty={p.codes.none} {...aria('plateCode', errors.plateCode, t.list.hints.plateCode)} />
-                  </FormField>
-                  <FormField id="plateNumber" label={t.list.fields.plateNumber} error={errors.plateNumber} hint={t.list.hints.plateNumber}>
-                    <input className="input ltr-input num" inputMode="numeric" maxLength={5} placeholder={t.list.placeholders.plateNumber} value={f.plateNumber} onChange={(e) => set('plateNumber', e.target.value.replace(/[^\d\u0660-\u0669]/g, ''))} {...aria('plateNumber', errors.plateNumber, t.list.hints.plateNumber)} />
-                  </FormField>
-                </div>
-                <div className="grid-2">
-                  <FormField id="price" label={t.list.fields.price} error={errors.price}>
-                    <input className="input ltr-input num" inputMode="numeric" placeholder={t.list.placeholders.price} value={f.onRequest ? '' : f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value.replace(/[^\d,]/g, ''))} {...aria('price', errors.price)} />
-                    <label className="check"><input type="checkbox" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} data-testid="price-on-request" /><span>{p.codes.priceOnRequest}</span></label>
-                  </FormField>
-                  <div className="field">
-                    <span className="label" id="neg-label">{t.list.fields.negotiable}</span>
-                    <div className="seg" role="radiogroup" aria-labelledby="neg-label" aria-invalid={errors.negotiable ? true : undefined}>
-                      {(['yes', 'no'] as const).map((v) => (
-                        <label key={v}><input type="radio" name="negotiable" value={v} checked={f.negotiable === v} onChange={() => set('negotiable', v)} /><span>{t.common[v]}</span></label>
-                      ))}
+            <form noValidate onSubmit={onSubmit} ref={w.formRef} onBlur={w.onBlur} data-testid="list-form">
+              <Stepper w={w} />
+              <StepPanel w={w} title={w.steps[w.step].title}>
+                {w.step === 0 && (
+                  <>
+                    <div className="step-preview" aria-hidden="true"><Plate code={f.plateCode || (f.emirate ? '' : 'A')} number={toLatinDigits(f.plateNumber) || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} /></div>
+                    <div className="grid-2">
+                      <FormField id="emirate" label={t.list.fields.emirate} ok={tick('emirate')} error={errors.emirate}>
+                        <select className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value as EmirateId)} {...aria('emirate', errors.emirate)}>
+                          <option value="">{t.list.placeholders.select}</option>
+                          {EMIRATES.map((em) => <option key={em} value={em}>{t.emirates[em]}</option>)}
+                        </select>
+                      </FormField>
+                      <FormField id="category" label={t.list.fields.category} ok={tick('category')} error={errors.category}>
+                        <select className="select" value={f.category} onChange={(e) => set('category', e.target.value as CategoryId)} {...aria('category', errors.category)}>
+                          <option value="">{t.list.placeholders.select}</option>
+                          {CATEGORIES.map((c) => <option key={c} value={c}>{t.categories[c]}</option>)}
+                        </select>
+                      </FormField>
                     </div>
-                    {errors.negotiable && <p className="error"><Icon name="alert" />{errors.negotiable}</p>}
-                  </div>
-                </div>
-                <FormField id="details" label={t.list.fields.details} optional={t.common.optional}>
-                  <textarea className="textarea" maxLength={1000} placeholder={t.list.placeholders.details} value={f.details} onChange={(e) => set('details', e.target.value)} {...aria('details')} />
-                </FormField>
-              </div>
-
-              <div className="form-section">
-                <h2><span className="no">3</span>{t.list.sections.prefs}</h2>
-                <div className="field">
-                  <span className="label" id="cm-label">{t.list.fields.contactMethod}</span>
-                  <div className="seg" role="radiogroup" aria-labelledby="cm-label">
-                    {(['whatsapp', 'call', 'email'] as const).map((v) => (
-                      <label key={v}><input type="radio" name="contactMethod" value={v} checked={f.contactMethod === v} onChange={() => set('contactMethod', v)} /><span>{t.list.contactMethods[v]}</span></label>
-                    ))}
-                  </div>
-                  {errors.contactMethod && <p className="error"><Icon name="alert" />{errors.contactMethod}</p>}
-                </div>
-                <FormField id="email" label={t.list.email} error={errors.email} hint={t.list.emailHint} optional={f.contactMethod === 'email' ? undefined : t.common.optional}>
-                  <input className="input ltr-input" type="email" autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} {...aria('email', errors.email, t.list.emailHint)} />
-                </FormField>
-              </div>
-
-              <div className="form-section">
-                <h2><span className="no">4</span>{t.list.sections.consent}</h2>
-                <div className="notice"><Icon name="info" /><span>{t.list.notice}</span></div>
-                <label className="check">
-                  <input type="checkbox" checked={f.authority} onChange={(e) => set('authority', e.target.checked)} id="authority" aria-invalid={errors.authority ? true : undefined} />
-                  <span>{t.list.fields.authority}</span>
-                </label>
-                {errors.authority && <p className="error"><Icon name="alert" />{errors.authority}</p>}
-                <label className="check">
-                  <input type="checkbox" checked={f.consent} onChange={(e) => set('consent', e.target.checked)} id="consent" aria-invalid={errors.consent ? true : undefined} />
-                  <span>{t.list.fields.consent} <Link to="/privacy" style={{ textDecoration: 'underline' }}>{t.footer.privacy}</Link></span>
-                </label>
-                {errors.consent && <p className="error"><Icon name="alert" />{errors.consent}</p>}
-                <label className="check">
-                  <input type="checkbox" checked={f.terms} onChange={(e) => set('terms', e.target.checked)} id="terms" aria-invalid={errors.terms ? true : undefined} />
-                  <span>{t.list.fields.terms} <Link to="/terms" style={{ textDecoration: 'underline' }}>{t.footer.terms}</Link></span>
-                </label>
-                {errors.terms && <p className="error"><Icon name="alert" />{errors.terms}</p>}
-                {saveError && <p className="error" role="alert"><Icon name="alert" />{saveError}</p>}
-                <div className="submit-row">
-                  <button type="submit" className="btn btn-gold btn-lg" disabled={busy} data-testid="list-submit">{busy ? t.list.submitting : t.list.submit}</button>
-                </div>
-              </div>
+                    <div className="grid-plate">
+                      <FormField id="plateCode" label={t.list.fields.plateCode} ok={tick('plateCode')} error={errors.plateCode} hint={t.list.hints.plateCode} optional={t.common.optional}>
+                        <CodeSelect emirate={f.emirate} needsEmirate value={f.plateCode} onChange={(v) => set('plateCode', v)} empty={p.codes.none} {...aria('plateCode', errors.plateCode, t.list.hints.plateCode)} />
+                      </FormField>
+                      <FormField id="plateNumber" label={t.list.fields.plateNumber} ok={tick('plateNumber')} error={errors.plateNumber} hint={t.list.hints.plateNumber}>
+                        <input className="input ltr-input num" inputMode="numeric" maxLength={5} placeholder={t.list.placeholders.plateNumber} value={f.plateNumber} onChange={(e) => set('plateNumber', e.target.value.replace(/[^\d\u0660-\u0669]/g, ''))} {...aria('plateNumber', errors.plateNumber, t.list.hints.plateNumber)} />
+                      </FormField>
+                    </div>
+                  </>
+                )}
+                {w.step === 1 && (
+                  <>
+                    <div className="grid-2">
+                      <FormField id="price" label={t.list.fields.price} ok={tick('price')} error={errors.price}>
+                        <input className="input ltr-input num" inputMode="numeric" placeholder={t.list.placeholders.price} value={f.onRequest ? '' : f.price} disabled={f.onRequest} onChange={(e) => set('price', digits(e.target.value))} {...aria('price', errors.price)} />
+                        <label className="check"><input type="checkbox" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} data-testid="price-on-request" /><span>{p.codes.priceOnRequest}</span></label>
+                      </FormField>
+                      <SegField name="negotiable" label={t.list.fields.negotiable} value={f.negotiable} error={errors.negotiable} onChange={(v) => set('negotiable', v)}
+                        options={(['yes', 'no'] as const).map((v) => [v, t.common[v]] as const)} />
+                    </div>
+                    <PhotoUpload id="photos" value={photos} onChange={setPhotos} />
+                    <FormField id="details" label={t.list.fields.details} optional={t.common.optional}>
+                      <textarea className="textarea" maxLength={1000} placeholder={t.list.placeholders.details} value={f.details} onChange={(e) => set('details', e.target.value)} {...aria('details')} />
+                    </FormField>
+                  </>
+                )}
+                {w.step === 2 && (
+                  <>
+                    <FormField id="fullName" label={t.list.fields.fullName} ok={tick('fullName')} error={errors.fullName}>
+                      <input className="input" autoComplete="name" placeholder={t.list.placeholders.fullName} value={f.fullName} onChange={(e) => set('fullName', e.target.value)} {...aria('fullName', errors.fullName)} />
+                    </FormField>
+                    <div className="grid-2">
+                      <FormField id="mobile" label={t.list.fields.mobile} ok={tick('mobile')} error={errors.mobile} hint={t.list.hints.mobile}>
+                        <input className="input ltr-input" type="tel" inputMode="tel" autoComplete="tel" placeholder={t.list.placeholders.mobile} value={f.mobile} onChange={(e) => set('mobile', e.target.value)} {...aria('mobile', errors.mobile, t.list.hints.mobile)} />
+                      </FormField>
+                      <div className="field">
+                        <span className="label">{t.list.fields.whatsapp}</span>
+                        <label className="check" style={{ minHeight: 52, alignItems: 'center' }}>
+                          <input type="checkbox" checked={f.sameAsMobile} onChange={(e) => set('sameAsMobile', e.target.checked)} id="sameAsMobile" />
+                          <span>{t.list.fields.sameAsMobile}</span>
+                        </label>
+                      </div>
+                    </div>
+                    {!f.sameAsMobile && (
+                      <FormField id="whatsapp" label={t.list.fields.whatsapp} ok={tick('whatsapp')} error={errors.whatsapp} hint={t.list.hints.mobile}>
+                        <input className="input ltr-input" type="tel" inputMode="tel" placeholder={t.list.placeholders.mobile} value={f.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} {...aria('whatsapp', errors.whatsapp, t.list.hints.mobile)} />
+                      </FormField>
+                    )}
+                    <SegField name="contactMethod" label={t.list.fields.contactMethod} value={f.contactMethod} error={errors.contactMethod} onChange={(v) => set('contactMethod', v)}
+                      options={(['whatsapp', 'call', 'email'] as const).map((v) => [v, t.list.contactMethods[v]] as const)} />
+                    <FormField id="email" label={t.list.email} ok={tick('email')} error={errors.email} hint={t.list.emailHint} optional={f.contactMethod === 'email' ? undefined : t.common.optional}>
+                      <input className="input ltr-input" type="email" autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} {...aria('email', errors.email, t.list.emailHint)} />
+                    </FormField>
+                  </>
+                )}
+                {w.step === 3 && (
+                  <>
+                    <div className="step-preview" aria-hidden="true"><Plate code={f.plateCode} number={toLatinDigits(f.plateNumber)} emirate={f.emirate as EmirateId} /></div>
+                    <Review onEdit={w.goTo} rows={[
+                      { step: 0, title: S.plate, items: [
+                        [t.list.fields.emirate, f.emirate && t.emirates[f.emirate]], [t.list.fields.category, f.category && t.categories[f.category]],
+                        [t.list.fields.plateCode, <span className="ltr">{f.plateCode}</span>], [t.list.fields.plateNumber, <span className="ltr num">{f.plateNumber}</span>],
+                      ] },
+                      { step: 1, title: S.price, items: [
+                        [t.list.fields.price, f.onRequest ? p.codes.priceOnRequest : formatPrice(Number(f.price.replace(/,/g, '')), lang)], [t.list.fields.negotiable, f.negotiable && t.common[f.negotiable]],
+                        [u.photos.label, photos.length ? <span className="thumbs">{photos.map((x) => <img key={x.slice(-40)} src={x} alt="" />)}</span> : ''], [t.list.fields.details, f.details.trim()],
+                      ] },
+                      { step: 2, title: S.you, items: [
+                        [t.list.fields.fullName, f.fullName], [t.list.fields.mobile, <span className="ltr">{f.mobile}</span>], [t.list.fields.whatsapp, <span className="ltr">{f.sameAsMobile ? f.mobile : f.whatsapp}</span>],
+                        [t.list.fields.contactMethod, f.contactMethod && t.list.contactMethods[f.contactMethod]], [t.list.email, f.email && <span className="ltr">{f.email}</span>],
+                      ] },
+                    ]} />
+                    <div className="notice"><Icon name="info" /><span>{t.list.notice}</span></div>
+                    <CheckField id="authority" checked={f.authority} onChange={(v) => set('authority', v)} error={errors.authority}>{t.list.fields.authority}</CheckField>
+                    <CheckField id="consent" checked={f.consent} onChange={(v) => set('consent', v)} error={errors.consent}>{t.list.fields.consent} <Link to="/privacy" target="_blank" className="u">{t.footer.privacy}</Link></CheckField>
+                    <CheckField id="terms" checked={f.terms} onChange={(v) => set('terms', v)} error={errors.terms}>{t.list.fields.terms} <Link to="/terms" target="_blank" className="u">{t.footer.terms}</Link></CheckField>
+                    {saveError && <p className="error" role="alert"><Icon name="alert" />{saveError}</p>}
+                  </>
+                )}
+              </StepPanel>
+              <StepNav w={w} submit={busy ? t.list.submitting : t.list.submit} busy={busy} submitId="list-submit" />
             </form>
           )}
         </div>

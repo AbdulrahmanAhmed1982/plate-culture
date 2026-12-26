@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
+import PageHero from '../components/PageHero';
 import Icon, { type IconName } from '../components/Icon';
 
 const ICONS: IconName[] = ['compass', 'search', 'chat', 'shield', 'key'];
@@ -10,13 +11,11 @@ export default function HowItWorks() {
   useSeo(t.meta.how.title, t.meta.how.desc);
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
+      <PageHero photo="how">
           <p className="eyebrow">{t.how.eyebrow}</p>
           <h1>{t.how.title}</h1>
           <p>{t.how.lead}</p>
-        </div>
-      </section>
+      </PageHero>
       <section className="section">
         <div className="container">
           <ol className="timeline" style={{ listStyle: 'none' }}>

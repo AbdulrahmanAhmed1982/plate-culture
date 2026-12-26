@@ -1,5 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import CodeSelect from '../components/CodeSelect';
+import PhotoUpload from '../components/PhotoUpload';
+import { loadPhotos, savePhotos } from '../services/photos';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { useI18n, fmt } from '../i18n';
@@ -318,24 +320,35 @@ function MyListings({ user, go }: { user: User; go: (t: Tab) => void }) {
 }
 
 function ListingForm({ user, existing, onDone }: { user: User; existing?: MemberListing; onDone?: () => void }) {
-  const { t, p } = useI18n();
+  const { t, p, u } = useI18n();
   const A = p.account.add;
   const [f, setF] = useState({
     code: existing?.code ?? '', number: existing?.number ?? '', emirate: (existing?.emirate ?? '') as EmirateId | '', category: (existing?.category ?? '') as CategoryId | '',
     price: existing?.price != null ? String(existing.price) : '', onRequest: existing ? existing.price == null : false, negotiable: existing?.negotiable ?? true, description: existing?.description ?? '', ownerConfirmed: !!existing,
   });
   const [err, setErr] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [stored, setStored] = useState<string[]>([]);
+  const editingId = existing?.id;
+  useEffect(() => { if (editingId) void loadPhotos(editingId).then((x) => { setPhotos(x); setStored(x); }); }, [editingId]);
+  const photosChanged = photos.length !== stored.length || photos.some((x, i) => x !== stored[i]);
   const [done, setDone] = useState('');
   const set = (k: keyof typeof f, v: string | boolean) => { setF((x) => ({ ...x, [k]: v })); setErr(''); };
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const input = { ...f, price: f.onRequest ? null : Number(f.price) } as unknown as ListingInput;
     if (!sanitizeListing(input, existing) || !f.ownerConfirmed) { setErr(A.invalid); return; }
-    if (existing) { editListing(user, existing.id, input); onDone?.(); return; }
+    if (existing) {
+      // Photos first: the listing must not say "in review" for pictures the browser could not keep.
+      if (photosChanged && !await savePhotos(existing.id, photos)) { setErr(u.photos.errors.save); return; }
+      editListing(user, existing.id, input, photosChanged); onDone?.(); return;
+    }
     const m = createListing(user, input);
     if (!m) { setErr(A.invalid); return; }
-    setDone(m.id.toUpperCase());
+    const kept = await savePhotos(m.id, photos);
+    setDone(m.id.toUpperCase()); setPhotos([]);
     setF({ code: '', number: '', emirate: '', category: '', price: '', onRequest: false, negotiable: true, description: '', ownerConfirmed: false });
+    if (!kept) setErr(u.photos.errors.save);
   }
   return (
     <form className="form-card listing-form" noValidate onSubmit={onSubmit} data-testid={existing ? 'edit-form' : 'add-form'}>
@@ -352,6 +365,8 @@ function ListingForm({ user, existing, onDone }: { user: User; existing?: Member
         <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={f.negotiable} onChange={(e) => set('negotiable', e.target.checked)} /><span>{A.negotiable}</span></label>
       </div>
       <div className="field"><label htmlFor="lf-desc">{A.desc}</label><textarea id="lf-desc" className="textarea" maxLength={800} value={f.description} onChange={(e) => set('description', e.target.value)} /></div>
+      <PhotoUpload id={existing ? 'lf-photos-edit' : 'lf-photos'} value={photos} onChange={(x) => { setPhotos(x); setErr(''); }} />
+      {existing && photosChanged && <p className="hint"><Icon name="info" className="i-inline" /> {u.photos.review}</p>}
       <label className="check"><input type="checkbox" checked={f.ownerConfirmed} onChange={(e) => set('ownerConfirmed', e.target.checked)} data-testid="lf-confirm" /><span>{A.confirm}</span></label>
       {err && <p className="error" role="alert"><Icon name="alert" />{err}</p>}
       <div className="row-actions">

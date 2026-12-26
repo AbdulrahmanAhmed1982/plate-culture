@@ -11,7 +11,7 @@ export function CompareToggle({ id, className = 'cmp-btn' }: { id: string; class
   const on = list.includes(id);
   const full = !on && list.length >= 3;
   return (
-    <button type="button" className={`${className}${on ? ' on' : ''}`} aria-pressed={on} disabled={full} title={full ? p.card.compareFull : undefined}
+    <button type="button" className={`${className}${on ? ' on' : ''}`} aria-pressed={on} disabled={full} aria-label={on ? p.card.inCompare : p.card.compare} title={full ? p.card.compareFull : on ? p.card.inCompare : p.card.compare}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleCompare(id); }} data-testid="compare-btn">
       <Icon name={on ? 'check' : 'layers'} /><span>{on ? p.card.inCompare : p.card.compare}</span>
     </button>
