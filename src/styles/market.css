@@ -150,7 +150,7 @@ html[lang='ar'] .dash-title { font-family: var(--font-display-ar); font-size: cl
 .dash-h2 { font-size: 1.05rem; margin: 1.6rem 0 .8rem; }
 .dash .form-card { padding: clamp(1rem, 3vw, 1.6rem); }
 @media (max-width: 900px) {
-  .dash-layout { grid-template-columns: 1fr; }
+  .dash-layout { grid-template-columns: minmax(0, 1fr); } /* the tab strip scrolls inside; it must not widen the page */
   .dash-side { position: static; padding: .6rem; }
   .dash-user { display: none; }
   .dash-nav { display: flex; overflow-x: auto; gap: .3rem; scrollbar-width: none; }

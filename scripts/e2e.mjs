@@ -38,6 +38,19 @@ const go = (page, path) => page.goto(BASE + path, { waitUntil: 'networkidle0' })
 const text = (page, sel) => page.$eval(sel, (e) => e.textContent.trim());
 const retype = async (page, sel, val) => { await page.$eval(sel, (e) => { e.focus(); e.select(); }); await page.keyboard.press('Backspace'); await page.type(sel, val); };
 const tap = (page, sel) => page.$eval(sel, (e) => e.click());
+// Signed-in pages: list the path × width pairs where the page is wider than the screen. Restores the desktop size.
+const widePages = async (page, paths) => {
+  const bad = [];
+  for (const width of [320, 390, 820, 1024, 1280]) {
+    await page.setViewport({ width, height: 900 });
+    for (const p of paths) {
+      await go(page, p);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${p}@${width}`);
+    }
+  }
+  await page.setViewport(VIEWPORTS.desktop);
+  return bad;
+};
 const count = (page) => page.$eval('[data-testid=result-count]', (e) => Number(e.dataset.count));
 
 const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/wanted', '/wanted/new', '/matching', '/studio', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/privacy', '/terms',
@@ -63,6 +76,26 @@ for (const vp of Object.keys(VIEWPORTS)) {
         await page.screenshot({ path: `.e2e/shots/${vp}-${lang}${r.replace(/\//g, '_') || '_home'}.png`, fullPage: true });
       }
     }
+    await page.close();
+  }
+}
+
+// 1b. Laptop and small-phone widths: nothing wider than the screen, sign-up button fully visible
+for (const [w, h] of [[1241, 800], [1280, 800], [1366, 768], [1440, 900], [1024, 768], [390, 844], [360, 800], [320, 640]]) {
+  for (const lang of ['ar', 'en']) {
+    const page = await newPage('desktop');
+    await page.setViewport({ width: w, height: h });
+    const bad = [];
+    for (const r of ['/', '/numbers', '/numbers/pc-001', '/list-your-number', '/studio']) {
+      await go(page, `${r}?lang=${lang}`);
+      const wide = await page.evaluate(() => {
+        const W = document.documentElement.clientWidth;
+        const cta = document.querySelector('[data-testid=register-link]')?.getBoundingClientRect();
+        return document.documentElement.scrollWidth > W || (cta?.width > 0 && (cta.left < 0 || cta.right > W));
+      });
+      if (wide) bad.push(r);
+    }
+    check(`fits ${w}px ${lang}`, bad.length === 0, bad.join());
     await page.close();
   }
 }
@@ -532,6 +565,8 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await go(page, '/account?lang=en');
   await sleep(1500);
   await page.screenshot({ path: '.e2e/shots/v1-seller-dashboard.png', fullPage: true });
+  const wideAcc = await widePages(page, ['/account?lang=ar', '/account?tab=add&lang=en']);
+  check('account pages fit phone, tablet and desktop', wideAcc.length === 0, wideAcc.join(', '));
   await go(page, '/account?tab=add&lang=en');
   await page.waitForSelector('[data-testid=lf-emirate]', { timeout: 8000 });
   await page.select('[data-testid=lf-emirate]', 'dubai');
@@ -565,6 +600,9 @@ for (const vp of Object.keys(VIEWPORTS)) {
   await sleep(300);
   await go(page, '/numbers?q=4242&lang=en');
   check('admin approval publishes the listing', (await count(page)) === 1);
+  const wideAdm = await widePages(page, ['/admin?lang=ar', '/admin?tab=listings&lang=en']);
+  check('admin pages fit phone, tablet and desktop', wideAdm.length === 0, wideAdm.join(', '));
+  await go(page, '/numbers?q=4242&lang=en');
   await page.screenshot({ path: '.e2e/shots/v1-approved.png' });
   await tap(page, '[data-testid=logout-btn]').catch(async () => { await tap(page, '[data-testid=user-menu]'); await sleep(100); await tap(page, '[data-testid=logout-btn]'); });
   await sleep(300);
