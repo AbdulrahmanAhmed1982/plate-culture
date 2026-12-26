@@ -35,10 +35,10 @@ describe('demo data', () => {
     expect(new Set(N.map((n) => n.category))).toEqual(new Set(CATS));
   });
   it('matches the specified first eight records', () => {
-    const want = [['pc-001', 'A', '7777', 'dubai', 'repeated', 48000], ['pc-002', 'B', '2020', 'abu-dhabi', 'pattern', 12500],
-      ['pc-003', 'S', '888', 'sharjah', 'repeated', 39000], ['pc-004', 'D', '13579', 'dubai', 'pattern', 9500],
-      ['pc-005', 'AA', '5050', 'ajman', 'pattern', 16000], ['pc-006', 'R', '91', 'ras-al-khaimah', 'short', 72000],
-      ['pc-007', 'F', '2468', 'fujairah', 'pattern', 11000], ['pc-008', 'U', '3333', 'umm-al-quwain', 'repeated', 27000]] as const;
+    const want = [['pc-001', 'A', '7777', 'dubai', 'repeated', 48000], ['pc-002', '5', '2020', 'abu-dhabi', 'pattern', 12500],
+      ['pc-003', '3', '888', 'sharjah', 'repeated', 39000], ['pc-004', 'D', '13579', 'dubai', 'pattern', 9500],
+      ['pc-005', 'B', '5050', 'ajman', 'pattern', 16000], ['pc-006', 'K', '91', 'ras-al-khaimah', 'short', 72000],
+      ['pc-007', 'F', '2468', 'fujairah', 'pattern', 11000], ['pc-008', 'X', '3333', 'umm-al-quwain', 'repeated', 27000]] as const;
     for (const [id, code, number, emirate, category, price] of want) {
       expect(N.find((n) => n.id === id)).toMatchObject({ code, number, emirate, category, price });
     }
@@ -70,7 +70,7 @@ describe('search & filters', () => {
     expect(f({ emirates: ['dubai'] }).every((n) => n.emirate === 'dubai')).toBe(true);
     expect(f({ emirates: ['dubai'] })).toHaveLength(5);
     expect(f({ categories: ['short'] })).toHaveLength(3);
-    expect(f({ minPrice: 30000, maxPrice: 60000 }).every((n) => n.price >= 30000 && n.price <= 60000)).toBe(true);
+    expect(f({ minPrice: 30000, maxPrice: 60000 }).every((n) => n.price! >= 30000 && n.price! <= 60000)).toBe(true);
     expect(f({ statuses: ['sold'] }).map((n) => n.id)).toEqual(['pc-019']);
     expect(f({ featuredOnly: true }).every((n) => n.featured)).toBe(true);
     expect(f({ digits: 2 }).every((n) => n.number.length === 2)).toBe(true);
@@ -78,9 +78,9 @@ describe('search & filters', () => {
     expect(f({ emirates: ['ajman'], categories: ['short'] })).toHaveLength(0);
   });
   it('sorts by price both ways and newest', () => {
-    const asc = f({ sort: 'price-asc' }).map((n) => n.price);
+    const asc = f({ sort: 'price-asc' }).map((n) => n.price ?? Infinity);
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
-    const desc = f({ sort: 'price-desc' }).map((n) => n.price);
+    const desc = f({ sort: 'price-desc' }).map((n) => n.price ?? -Infinity);
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
     expect(f({ sort: 'newest' })[0].id).toBe('pc-020');
   });
@@ -142,7 +142,11 @@ describe('smart search: patterns', () => {
   it('wildcards in the main search box (with optional code prefix)', () => {
     expect(f({ q: '77??' })).toEqual(['pc-001']);
     expect(f({ q: '7??7' })).toEqual(['pc-001', 'pc-022']);
-    expect(f({ q: 'T7??7' })).toEqual(['pc-022']);
+    expect(f({ q: 'A7??7' })).toEqual(['pc-001']);
+    // numeric codes need a separator, otherwise the digits are read as part of the number
+    expect(f({ q: '17 7??7' })).toEqual(['pc-022']);
+    expect(f({ q: '17-71' })).toEqual(['pc-022']);
+    expect(f({ q: '177117' })).toEqual(['pc-022']);
     expect(f({ q: '1?11' })).toEqual([]);
   });
   it('pattern, code and trait filters', () => {

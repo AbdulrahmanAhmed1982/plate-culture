@@ -135,7 +135,6 @@ const en = {
     search: 'Search numbers',
     searchPlaceholder: 'Number, code, ref or pattern — e.g. 77, A7777, 77??',
     code: 'Plate code',
-    codePlaceholder: 'e.g. A',
     pattern: 'Pattern',
     patternPlaceholder: 'e.g. 77?? or AABB',
     patternHelp: '? = any digit · letters = a shape (AABB = 1122, ABBA = 1221)',
@@ -213,7 +212,6 @@ const en = {
     placeholders: {
       fullName: 'As you would like us to address you',
       mobile: '05X XXX XXXX',
-      plateCode: 'e.g. A',
       plateNumber: 'e.g. 7777',
       price: 'e.g. 25000',
       details: 'Anything that helps us understand your number (optional)',
@@ -221,7 +219,7 @@ const en = {
     },
     hints: {
       mobile: 'UAE mobile number',
-      plateCode: 'Letter(s) or code shown on the plate, if any',
+      plateCode: 'Not in the list? Leave it empty and write the code in the details.',
       plateNumber: '1 to 5 digits',
     },
     contactMethods: { whatsapp: 'WhatsApp', call: 'Phone call', email: 'Email' },
@@ -234,7 +232,7 @@ const en = {
       required: 'This field is required.',
       fullName: 'Please enter your full name (at least 3 characters).',
       mobile: 'Enter a valid UAE mobile number, e.g. 050 123 4567.',
-      plateCode: 'Use up to 3 letters or 2 digits.',
+      plateCode: 'Choose a code from the list for the selected emirate.',
       plateNumber: 'Enter 1 to 5 digits.',
       price: 'Enter a price between AED 100 and AED 100,000,000.',
       email: 'Enter a valid email address.',
@@ -456,7 +454,6 @@ const en = {
     },
     placeholders: {
       displayName: 'e.g. Ahmed, or “Collector”',
-      code: 'e.g. A',
       pattern: 'e.g. 7777, 77??, AABB',
       budget: 'e.g. 20000',
       description: 'Anything that helps owners understand what you are looking for (optional)',
@@ -505,6 +502,7 @@ const en = {
       pattern: 'Fits the pattern',
       budget: 'Within budget',
       budgetNear: 'Slightly above budget',
+      priceOnRequest: 'Price on request, ask the seller',
     },
     howTitle: 'How matching works',
     how: [
@@ -530,7 +528,6 @@ const en = {
     number: 'Number',
     style: 'Style',
     styles: { classic: 'Classic white', midnight: 'Midnight', champagne: 'Champagne' },
-    codeError: 'Use up to 3 letters or 2 digits.',
     numberError: 'Enter 1 to 5 digits.',
     download: 'Download PNG',
     copy: 'Copy design link',

@@ -15,6 +15,7 @@ import { whatsappLink } from '../utils/whatsapp';
 import { SEARCH_TRAITS, analyze } from '../utils/identity';
 import { normalisePattern, PATTERN_PRESETS } from '../utils/patterns';
 import NumberCard from '../components/NumberCard';
+import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 
 const ALLOWED = { emirates: EMIRATES, categories: CATEGORIES, statuses: STATUSES, traits: SEARCH_TRAITS };
@@ -43,11 +44,9 @@ export default function Numbers() {
   const [qDraft, setQDraft] = useState(filters.q);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [patDraft, setPatDraft] = useState(filters.pattern);
-  const [codeDraft, setCodeDraft] = useState(filters.code);
 
   useEffect(() => setQDraft(filters.q), [filters.q]);
   useEffect(() => setPatDraft(filters.pattern), [filters.pattern]);
-  useEffect(() => setCodeDraft(filters.code), [filters.code]);
   const patInvalid = patDraft.trim() !== '' && !normalisePattern(patDraft);
 
   const update = (patch: Partial<Filters>) =>
@@ -108,7 +107,7 @@ export default function Numbers() {
     ...(filters.digits != null ? [{ key: 'dig', label: `${t.catalogue.digits}: ${filters.digits >= 5 ? t.catalogue.digits5 : filters.digits}`, remove: () => update({ digits: null }) }] : []),
   ];
 
-  const clearAll = () => { setQDraft(''); setPatDraft(''); setCodeDraft(''); setParams(filtersToParams({ ...EMPTY_FILTERS, sort: filters.sort }, params), { replace: true }); };
+  const clearAll = () => { setQDraft(''); setPatDraft(''); setParams(filtersToParams({ ...EMPTY_FILTERS, sort: filters.sort }, params), { replace: true }); };
 
   const filterPanel = (
     <aside className={`filters${sheetOpen ? ' open' : ''}`} aria-label={t.catalogue.filters} data-testid="filters">
@@ -154,8 +153,7 @@ export default function Numbers() {
             </div>
             <div>
               <label htmlFor="f-code" className="visually-hidden">{t.catalogue.code}</label>
-              <input id="f-code" className="input ltr-input" maxLength={3} autoCapitalize="characters" placeholder={`${t.catalogue.code} · ${t.catalogue.codePlaceholder}`} value={codeDraft}
-                onChange={(e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); setCodeDraft(v); update({ code: v }); }} data-testid="code-input" />
+              <CodeSelect id="f-code" emirate={filters.emirates} value={filters.code} onChange={(v) => update({ code: v })} empty={p.codes.any} data-testid="code-input" />
             </div>
           </div>
           {patInvalid ? <p className="error" id="f-pattern-help"><Icon name="alert" />{t.catalogue.patternInvalid}</p> : <p className="hint" id="f-pattern-help">{t.catalogue.patternHelp}</p>}

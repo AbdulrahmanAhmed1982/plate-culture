@@ -22,7 +22,7 @@ import Modal from '../components/Modal';
 import MatchReasons from '../components/MatchReasons';
 import { budgetText, lookingForText } from '../utils/wanted';
 import { similarTo } from '../utils/filters';
-import { formatDate, formatPrice } from '../utils/format';
+import { formatDate, formatPrice, formatPriceInline } from '../utils/format';
 import { enquiryMessage, whatsappConfigured, whatsappLink as whatsappLinkFor } from '../utils/whatsapp';
 import { SITE } from '../config/site';
 import Plate from '../components/Plate';
@@ -59,7 +59,7 @@ function Detail({ n }: { n: PlateNumber }) {
   const price = formatPrice(n.price, lang);
   useSeo(
     fmt(t.meta.number.title, { plate: label, emirate: t.emirates[n.emirate] }),
-    fmt(t.meta.number.desc, { plate: label, emirate: t.emirates[n.emirate], category: t.categories[n.category], price }),
+    fmt(t.meta.number.desc, { plate: label, emirate: t.emirates[n.emirate], category: t.categories[n.category], price: formatPriceInline(n.price, lang) }),
   );
   useEffect(() => {
     document.body.classList.add('has-mobile-bar');
@@ -186,7 +186,7 @@ function Detail({ n }: { n: PlateNumber }) {
             <div>
               <div className="label">{t.common.askingPrice}</div>
               <div className="price num" data-testid="price">{sold ? (n.soldPriceDisclosed && n.soldPrice ? formatPrice(n.soldPrice, lang) : p.sold.priceHidden) : price}</div>
-              <div className="label">{n.negotiable ? t.common.negotiable : t.common.fixed}</div>
+              {n.price != null && <div className="label">{n.negotiable ? t.common.negotiable : t.common.fixed}</div>}
             </div>
             <StatusBadge status={n.status} />
           </div>

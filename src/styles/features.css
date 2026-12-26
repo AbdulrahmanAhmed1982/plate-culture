@@ -154,4 +154,3 @@ html[lang='ar'] .studio-stage .cap { letter-spacing: 0; font-size: .9rem; }
 .reasons li { flex-direction: row; white-space: nowrap; }
 .reasons li svg { display: inline-block; flex: none; }
 .style-pick label { display: grid; }
-@media (max-width: 1360px) and (min-width: 1241px) { .site-header .logo-word small { display: none; } .main-nav a { padding-inline: .55rem; } }

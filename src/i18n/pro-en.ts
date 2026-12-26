@@ -18,10 +18,11 @@ const en = {
     art: 'Illustration: a grand tourer at night with a PLATE CULTURE preview plate',
     scroll: 'Scroll',
   },
+  codes: { any: 'Any code', none: 'No code', emirateFirst: 'Choose the emirate first', dropped: 'We cleared {code}: it is not in our codes for this emirate.', priceOnRequest: 'Price on request' },
   search: {
     title: 'Smart plate search',
     lead: 'Search by emirate, code, length or the exact digits you have in mind — partial numbers and patterns welcome.',
-    emirate: 'Emirate', any: 'Any', category: 'Category', code: 'Plate code', codePh: 'e.g. A', digits: 'Digits',
+    emirate: 'Emirate', any: 'Any', category: 'Category', code: 'Plate code', digits: 'Digits',
     exact: 'Exact number', starts: 'Starts with', ends: 'Ends with', contains: 'Contains', priceMin: 'Min price (AED)', priceMax: 'Max price (AED)',
     mode: 'Match', submit: 'Search plates', more: 'More options', less: 'Fewer options', numberPh: 'e.g. 777',
   },
@@ -49,7 +50,7 @@ const en = {
     eyebrow: 'Interactive', title: 'Draw your plate', lead: 'Choose an emirate, a code and your number — see it come to life instantly.',
     emirate: 'Emirate', code: 'Plate code', number: 'Number', style: 'Finish', styles: { classic: 'Classic', midnight: 'Midnight', champagne: 'Champagne' },
     disclaimer: 'Preview only. Actual plate formats, availability, and registration are subject to the relevant licensing authority.',
-    find: 'Find similar plates', open: 'Open the full studio', invalid: 'Use 1–5 digits and up to 3 letters for the code.',
+    find: 'Find similar plates', open: 'Open the full studio', invalid: 'Use 1–5 digits.',
   },
   concierge: {
     eyebrow: 'Concierge', title: 'Looking for a number that isn’t listed?',
@@ -176,7 +177,7 @@ const en = {
       lead: 'Your listing is reviewed by our team before it is published. Changing the number later sends it back to review.',
       code: 'Plate code', number: 'Plate number', emirate: 'Emirate', category: 'Category', price: 'Asking price (AED)', negotiable: 'Price is negotiable', desc: 'Description',
       confirm: 'I confirm I am the registered owner of this plate or hold written authority to sell it.', submit: 'Submit for review', done: 'Submitted for review — reference {ref}.',
-      invalid: 'Check the code (1–3 letters/digits), number (1–5 digits), emirate, category and price (min AED 100), and confirm ownership.', choose: 'Choose…',
+      invalid: 'Choose the emirate and one of its codes, then check the number (1–5 digits), category and price (min AED 100), and confirm ownership.', choose: 'Choose…',
     },
     analytics: { lead: 'Real activity tracked on this site for your listings (this device in local mode).', listing: 'Listing', views: 'Views', favs: 'Favourites', inq: 'Enquiries', offers: 'Offers', none: 'No data yet.' },
     verification: {
@@ -186,7 +187,7 @@ const en = {
       vStatus: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }, types: { ownership: 'Ownership', dealer: 'Dealer', identity: 'Identity' },
     },
     bulk: {
-      lead: 'Paste one plate per line: code, number, emirate, category, price. Emirate and category use the ids below. All rows go to review.',
+      lead: 'Paste one plate per line: code, number, emirate, category, price (or poa for price on request). The code must belong to the emirate. Emirate and category use the ids below. All rows go to review.',
       example: 'A,7777,dubai,repeated,48000', run: 'Validate & submit', valid: '{n} valid rows', invalid: 'Line {l}: {e}', done: '{n} listings submitted for review.',
       confirm: 'I confirm the dealership owns or is authorised to sell every plate listed.', ids: 'Emirate ids', catIds: 'Category ids',
     },
@@ -208,7 +209,7 @@ const en = {
     tabs: { overview: 'Overview', listings: 'Listings', users: 'Users', verifications: 'Verification', concierge: 'Concierge', inquiries: 'Inquiries', reports: 'Reports', analytics: 'Analytics', newsletter: 'Newsletter' },
     kpi: { total: 'Total listings', active: 'Active', pending: 'Pending approval', sold: 'Sold', buyers: 'Buyers', sellers: 'Sellers', dealers: 'Dealers', inquiries: 'New inquiries', verifications: 'Pending verifications', concierge: 'Concierge requests', reports: 'Open reports', offers: 'Offers' },
     filter: 'Filter', all: 'All', search: 'Search…', source: { sample: 'Sample', member: 'Member' },
-    approve: 'Approve', reject: 'Reject', suspend: 'Suspend', restore: 'Restore', sold: 'Mark sold', feature: 'Feature', unfeature: 'Unfeature', verify: 'Mark verified', unverify: 'Remove verified', edit: 'Edit price',
+    approve: 'Approve', reject: 'Reject', suspend: 'Suspend', restore: 'Restore', sold: 'Mark sold', feature: 'Feature', unfeature: 'Unfeature', verify: 'Mark verified', unverify: 'Remove verified', edit: 'Edit price', pricePrompt: 'New price in AED, or type poa for price on request',
     soldPrice: 'Sale price (AED, optional)', disclose: 'We hold reliable evidence and permission to disclose this sale price', confirmSold: 'Confirm sold',
     seller: 'Seller', price: 'Price', status: 'Status', actions: 'Actions', created: 'Created', role: 'Role', active: 'Active', deactivate: 'Deactivate', activate: 'Activate', makeRole: 'Change role',
     noRows: 'Nothing here yet.', reviewed: 'Mark reviewed', dismiss: 'Dismiss', inProgress: 'In progress', closeReq: 'Close', viewListing: 'View listing',

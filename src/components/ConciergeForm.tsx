@@ -6,6 +6,7 @@ import { useAuth } from '../services/auth';
 import { createConcierge } from '../services/market';
 import { isEmail, isUaeMobile } from '../utils/validation';
 import { normalisePattern, toLatinDigits } from '../utils/patterns';
+import CodeSelect from './CodeSelect';
 import Icon from './Icon';
 
 type Err = Partial<Record<'name' | 'contact' | 'pattern' | 'consent' | 'budget', string>>;
@@ -66,7 +67,7 @@ export default function ConciergeForm({ kind = 'find', initial, dark = false }: 
         </div>
         <div className="field">
           <label htmlFor="cg-code">{C.code}</label>
-          <input id="cg-code" className="input ltr-input" maxLength={3} value={f.code} onChange={(e) => set('code', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+          <CodeSelect id="cg-code" emirate={f.emirate} value={f.code} onChange={(v) => set('code', v)} empty={p.common.any} data-testid="cg-code" />
         </div>
         <div className="field">
           <label htmlFor="cg-pat">{C.pattern}</label>

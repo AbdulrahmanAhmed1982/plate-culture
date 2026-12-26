@@ -6,6 +6,7 @@ import { EMIRATES } from '../data/catalog';
 import type { EmirateId } from '../data/types';
 import { PLATE_STYLES, type PlateStyle } from './Plate';
 import Plate from './Plate';
+import CodeSelect from './CodeSelect';
 import Icon from './Icon';
 import { toLatinDigits } from '../utils/patterns';
 
@@ -16,7 +17,7 @@ export default function PlateDesigner({ compact = false }: { compact?: boolean }
   const [code, setCode] = useState('A');
   const [number, setNumber] = useState('2026');
   const [style, setStyle] = useState<PlateStyle>('classic');
-  const valid = /^[A-Z0-9]{0,3}$/.test(code) && /^\d{1,5}$/.test(number);
+  const valid = /^\d{1,5}$/.test(number);
   const q = new URLSearchParams({ emirate, ...(code ? { code } : {}), ...(number ? { q: number } : {}) });
 
   return (
@@ -40,7 +41,7 @@ export default function PlateDesigner({ compact = false }: { compact?: boolean }
         <div className="grid-2">
           <div className="field">
             <label htmlFor="ds-code">{p.designer.code}</label>
-            <input id="ds-code" className="input ltr-input" maxLength={3} value={code} autoCapitalize="characters" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3))} data-testid="ds-code" />
+            <CodeSelect id="ds-code" emirate={emirate} value={code} onChange={setCode} empty={p.codes.none} data-testid="ds-code" />
           </div>
           <div className="field">
             <label htmlFor="ds-num">{p.designer.number}</label>

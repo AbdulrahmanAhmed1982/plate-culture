@@ -62,7 +62,7 @@ export const ARTICLES: Article[] = [
         'إذا شعرت أن الأمر متسرع أو غير واضح، توقّف قليلاً. فاللوحة الجيدة ستبقى جيدة غداً.',
       ],
     },
-    plate: { code: 'B', number: '2020', emirate: 'abu-dhabi' },
+    plate: { code: '5', number: '2020', emirate: 'abu-dhabi' },
   },
   {
     slug: 'collector-guide', minutes: 4,
@@ -85,7 +85,7 @@ export const ARTICLES: Article[] = [
         'والأهم: استمتع. أفضل المجموعات تعكس شخصية، لا محفظة.',
       ],
     },
-    plate: { code: 'S', number: '777', emirate: 'sharjah' },
+    plate: { code: '3', number: '777', emirate: 'sharjah' },
   },
   {
     slug: 'selling-your-plate', minutes: 3,

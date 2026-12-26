@@ -1,0 +1,25 @@
+import raw from './plate-codes.json';
+import type { EmirateId } from './types';
+
+/** Registry of plate codes per emirate. Edit src/data/plate-codes.json, never this file. */
+export const PLATE_CODES = raw.codes as Record<EmirateId, string[]>;
+
+const LETTER = /^[A-Z]/;
+const compare = (a: string, b: string) =>
+  Number(LETTER.test(b)) - Number(LETTER.test(a)) ||       // letters before numbers
+  (LETTER.test(a) ? a.length - b.length || a.localeCompare(b) : Number(a) - Number(b));
+
+const ALL_CODES = [...new Set(Object.values(PLATE_CODES).flat())].sort(compare);
+
+/** Codes used by the given emirates. No emirate selected = every known code. */
+export function codesFor(...emirates: EmirateId[]): string[] {
+  if (!emirates.length) return ALL_CODES;
+  if (emirates.length === 1) return PLATE_CODES[emirates[0]];
+  return [...new Set(emirates.flatMap((e) => PLATE_CODES[e]))].sort(compare);
+}
+
+/** Is this code used in this emirate ("" / "any" = used in at least one emirate)? */
+export function isRegisteredCode(code: string, emirate: EmirateId | 'any' | ''): boolean {
+  const list = emirate && emirate !== 'any' ? PLATE_CODES[emirate] : ALL_CODES;
+  return !!list?.includes(code.trim().toUpperCase());
+}

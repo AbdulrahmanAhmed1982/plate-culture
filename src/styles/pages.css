@@ -202,9 +202,9 @@ html[lang='ar'] .buy-box .price { font-family: var(--font-ar); }
 .form-section > h2 { font-size: 1.1rem; display: flex; align-items: center; gap: .7rem; }
 .form-section > h2 .no { width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: var(--gold-2); display: grid; place-items: center; font-size: .8rem; font-family: var(--font-en); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; }
-.grid-plate { display: grid; grid-template-columns: 120px 1fr; gap: 1.15rem; }
+.grid-plate { display: grid; grid-template-columns: minmax(150px, 2fr) 3fr; gap: 1.15rem; align-items: start; }
 @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
-@media (max-width: 380px) { .grid-plate { grid-template-columns: 96px 1fr; gap: .75rem; } }
+@media (max-width: 380px) { .grid-plate { gap: .75rem; } }
 .preview-box { background: var(--navy); border-radius: var(--radius); padding: 1.4rem; display: grid; gap: .9rem; }
 .preview-box .cap { color: rgba(255,255,255,.6); font-size: .82rem; }
 .aside-stack { display: grid; gap: 1rem; position: sticky; top: calc(var(--header-h) + 1rem); }

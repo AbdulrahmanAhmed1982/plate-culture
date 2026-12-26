@@ -158,7 +158,7 @@ html[lang='ar'] .ss-head h2 { font-family: var(--font-display-ar); font-size: cl
 .card .cover-link { z-index: 1; }
 .card .card-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
 .card .card-actions .btn-sm { --h: 36px; padding: 0 .85rem; font-size: .84rem; }
-.fav-btn { position: absolute; z-index: 3; bottom: .7rem; inset-inline-end: .7rem; inline-size: 38px; block-size: 38px; border-radius: 50%; border: 1px solid rgba(215,183,123,.35); background: rgba(16,24,39,.55); color: var(--gold-2); display: inline-flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); transition: transform .2s var(--ease), background .2s; }
+.fav-btn { position: absolute; z-index: 3; bottom: .7rem; right: .7rem; /* always right: the plate code sits on the left in both languages */ inline-size: 38px; block-size: 38px; border-radius: 50%; border: 1px solid rgba(215,183,123,.35); background: rgba(16,24,39,.55); color: var(--gold-2); display: inline-flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); transition: transform .2s var(--ease), background .2s; }
 .fav-btn:hover { transform: scale(1.08); background: rgba(16,24,39,.8); }
 .fav-btn.on { color: #e7b6a6; }
 .fav-btn .heart, .fav-btn .heart svg { inline-size: 19px; block-size: 19px; display: inline-flex; }
@@ -288,3 +288,16 @@ body.has-mobile-bar .compare-bar { bottom: 5.5rem; }
 /* ---------- Skeleton ---------- */
 .skeleton-block { block-size: 320px; border-radius: 20px; background: linear-gradient(90deg, #eceae5 25%, #f6f4ef 50%, #eceae5 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Laptops (1241-1439px): the full menu only fits with tighter spacing, English labels being the longest. */
+@media (min-width: 1241px) and (max-width: 1439px) {
+  .site-header .logo-word small, .site-header .bar .lang-btn svg { display: none; }
+  .site-header .bar { gap: .8rem; }
+  .site-header .main-nav a, .site-header .nav-more { font-size: .87rem; padding-inline: .4rem; }
+  .site-header .main-nav a::after { inset-inline: .4rem; }
+  .site-header .header-actions { gap: .5rem; }
+}
+/* Small phones: two long button labels do not fit side by side. */
+@media (max-width: 389px) { .buy-box .actions .row2 { grid-template-columns: 1fr; } }
+/* Signed in on a phone: the avatar takes the room of the logo text, so keep only the mark. */
+@media (max-width: 480px) { .site-header .bar:has(.user-btn) .logo-word { display: none; } }

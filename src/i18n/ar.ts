@@ -137,7 +137,6 @@ const ar: Dict = {
     search: 'البحث في الأرقام',
     searchPlaceholder: 'الرقم أو الكود أو المرجع أو النمط، مثلاً 77 أو A7777 أو ⁦77??⁩',
     code: 'كود اللوحة',
-    codePlaceholder: 'مثال: A',
     pattern: 'النمط',
     patternPlaceholder: 'مثال: ⁦77??⁩ أو AABB',
     patternHelp: '? = أي رقم · الحروف = شكل الرقم (AABB = 1122 و ABBA = 1221)',
@@ -215,7 +214,6 @@ const ar: Dict = {
     placeholders: {
       fullName: 'الاسم الذي تفضّل أن نخاطبك به',
       mobile: '05X XXX XXXX',
-      plateCode: 'مثلاً A',
       plateNumber: 'مثلاً 7777',
       price: 'مثلاً 25000',
       details: 'أي معلومة تساعدنا على فهم رقمك (اختياري)',
@@ -223,7 +221,7 @@ const ar: Dict = {
     },
     hints: {
       mobile: 'رقم هاتف متحرك إماراتي',
-      plateCode: 'الحرف أو الرمز الظاهر على اللوحة إن وُجد',
+      plateCode: 'الكود غير موجود بالقائمة؟ اتركه فارغاً واكتبه في التفاصيل.',
       plateNumber: 'من خانة إلى خمس خانات',
     },
     contactMethods: { whatsapp: 'واتساب', call: 'اتصال هاتفي', email: 'البريد الإلكتروني' },
@@ -236,7 +234,7 @@ const ar: Dict = {
       required: 'هذا الحقل مطلوب.',
       fullName: 'يُرجى إدخال الاسم الكامل (3 أحرف على الأقل).',
       mobile: 'أدخل رقم هاتف متحرك إماراتياً صحيحاً، مثل 050 123 4567.',
-      plateCode: 'استخدم حتى 3 أحرف لاتينية أو خانتين رقميتين.',
+      plateCode: 'اختر كوداً من قائمة الإمارة المحددة.',
       plateNumber: 'أدخل من خانة إلى خمس خانات رقمية.',
       price: 'أدخل سعراً بين 100 و100,000,000 درهم.',
       email: 'أدخل بريداً إلكترونياً صحيحاً.',
@@ -458,7 +456,6 @@ const ar: Dict = {
     },
     placeholders: {
       displayName: 'مثال: أحمد أو «هاوي أرقام»',
-      code: 'مثال: A',
       pattern: 'مثال: 7777 أو ⁦77??⁩ أو AABB',
       budget: 'مثال: 20000',
       description: 'أي تفاصيل تساعد المالكين على فهم ما تبحث عنه (اختياري)',
@@ -507,6 +504,7 @@ const ar: Dict = {
       pattern: 'يطابق النمط',
       budget: 'ضمن الميزانية',
       budgetNear: 'أعلى قليلاً من الميزانية',
+      priceOnRequest: 'السعر عند الطلب، اسأل البائع',
     },
     howTitle: 'كيف تعمل المطابقة',
     how: [
@@ -532,7 +530,6 @@ const ar: Dict = {
     number: 'الرقم',
     style: 'النمط',
     styles: { classic: 'أبيض كلاسيكي', midnight: 'ليلي', champagne: 'شامبين' },
-    codeError: 'استخدم 3 حروف أو رقمين كحد أقصى.',
     numberError: 'أدخل من 1 إلى 5 أرقام.',
     download: 'تنزيل PNG',
     copy: 'نسخ رابط التصميم',

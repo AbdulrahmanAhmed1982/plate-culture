@@ -13,12 +13,13 @@ import Plate, { PLATE_STYLES, type PlateStyle } from '../components/Plate';
 import IdentityPanel from '../components/IdentityPanel';
 import { analyze, SEARCH_TRAITS } from '../utils/identity';
 import Toast from '../components/Toast';
+import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 
 const DEFAULTS = { e: 'dubai' as EmirateId, c: 'A', n: '7777', s: 'classic' as PlateStyle };
 
 export default function Studio() {
-  const { t, lang } = useI18n();
+  const { t, p, lang } = useI18n();
   useSeo(t.meta.studio.title, t.meta.studio.desc);
   const [params, setParams] = useSearchParams();
   const pe = params.get('e'), ps = params.get('s');
@@ -29,17 +30,17 @@ export default function Studio() {
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const codeOk = isPlateCode(code);
+  const codeOk = isPlateCode(code, emirate);
   const numOk = isPlateNumber(num);
   const shownCode = codeOk ? code.trim().toUpperCase() : '';
   const shownNum = numOk ? num : (num || '7777').slice(0, 5) || '7777';
 
   // keep the URL in sync so a design can be shared as a link
   useEffect(() => {
-    const p = new URLSearchParams();
-    if (params.get('lang')) p.set('lang', params.get('lang')!);
-    p.set('e', emirate); if (shownCode) p.set('c', shownCode); if (numOk) p.set('n', num); p.set('s', style);
-    setParams(p, { replace: true });
+    const q = new URLSearchParams();
+    if (params.get('lang')) q.set('lang', params.get('lang')!);
+    q.set('e', emirate); if (shownCode) q.set('c', shownCode); if (numOk) q.set('n', num); q.set('s', style);
+    setParams(q, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emirate, shownCode, num, numOk, style]);
 
@@ -88,8 +89,7 @@ export default function Studio() {
           <div className="grid-plate">
             <div className="field">
               <label htmlFor="st-code">{t.studio.code}</label>
-              <input id="st-code" className="input ltr-input" maxLength={3} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-invalid={!codeOk || undefined} aria-describedby={!codeOk ? 'st-code-err' : undefined} data-testid="studio-code" />
-              {!codeOk && <p className="error" id="st-code-err"><Icon name="alert" />{t.studio.codeError}</p>}
+              <CodeSelect id="st-code" emirate={emirate} value={code} onChange={setCode} empty={p.codes.none} data-testid="studio-code" />
             </div>
             <div className="field">
               <label htmlFor="st-num">{t.studio.number}</label>

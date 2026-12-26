@@ -15,11 +15,11 @@ export type ListingStatus = 'available' | 'under-negotiation' | 'sold' | 'pendin
 
 export interface PlateNumber {
   id: string;            // url slug, e.g. "pc-001"
-  code: string;          // plate code / letters, e.g. "A", "AA"
+  code: string;          // plate code as listed in plate-codes.json, e.g. "A", "AA", "11"
   number: string;        // digits kept as string so leading characters are preserved
   emirate: EmirateId;
   category: CategoryId;
-  price: number;         // asking price in AED
+  price: number | null;  // asking price in AED, null = price on request
   negotiable: boolean;
   status: ListingStatus;
   featured: boolean;

@@ -39,15 +39,22 @@ export function normaliseQuery(q: string): string {
 export function matchesQuery(n: PlateNumber, q: string): boolean {
   const nq = normaliseQuery(q);
   if (!nq) return true;
-  // Wildcards in the main search box: "77??", "1?11", or with a code prefix "A77??"
+  // A numeric code (Abu Dhabi, Sharjah) is told apart from the digits by a space or dash: "5 2020", "5-20??".
+  const sep = /^(\d{1,2})[\s-]+([0-9?]{1,5})$/.exec(toLatinDigits(q).replace(/[*_؟]/g, '?').trim());
+  const code = n.code.toUpperCase();
+  if (sep && sep[1] === code && (sep[2].includes('?') ? matchPattern(n.number, sep[2]) : n.number.startsWith(sep[2]))) return true;
+  // Wildcards in the main search box: "77??", "1?11", or with a letter code prefix "A77??"
   if (nq.includes('?')) {
     const m = /^([A-Z]{0,3})([0-9?]{1,5})$/.exec(nq);
     if (!m) return false;
-    if (m[1] && m[1] !== n.code.toUpperCase()) return false;
+    if (m[1] && m[1] !== code) return false;
     return matchPattern(n.number, m[2]);
   }
-  const hay = [n.number, `${n.code}${n.number}`, n.id.replace('-', '').toUpperCase(), n.id.toUpperCase().replace('-', '')];
-  return hay.some((h) => h.toUpperCase().includes(nq));
+  // Code + number: partial for letter codes; numeric codes need the whole plate, or "77" would match code 17 + 7117.
+  const full = `${code}${n.number}`;
+  if (/^\d/.test(code) ? full === nq : full.includes(nq)) return true;
+  const ref = n.id.replace('-', '').toUpperCase();
+  return n.number.includes(nq) || ref.includes(nq);
 }
 
 export function applyFilters(list: PlateNumber[], f: Filters, popularity?: Record<string, number>): PlateNumber[] {
@@ -69,8 +76,9 @@ export function applyFilters(list: PlateNumber[], f: Filters, popularity?: Recor
     if (f.starts && !n.number.startsWith(f.starts)) return false;
     if (f.ends && !n.number.endsWith(f.ends)) return false;
     if (f.contains && !n.number.includes(f.contains)) return false;
-    if (f.minPrice != null && n.price < f.minPrice) return false;
-    if (f.maxPrice != null && n.price > f.maxPrice) return false;
+    // A price range only returns listings that show a price.
+    if (f.minPrice != null && (n.price == null || n.price < f.minPrice)) return false;
+    if (f.maxPrice != null && (n.price == null || n.price > f.maxPrice)) return false;
     if (f.digits != null) {
       if (f.digits >= 5 ? n.number.length < 5 : n.number.length !== f.digits) return false;
     }
@@ -82,12 +90,18 @@ export function applyFilters(list: PlateNumber[], f: Filters, popularity?: Recor
 const statusRank: Record<ListingStatus, number> = { available: 0, 'under-negotiation': 1, sold: 2, 'pending-review': 3 };
 const digitsOnly = (v: string | null) => toLatinDigits(v ?? '').replace(/\D/g, '').slice(0, 5);
 
+/** Price order with "price on request" always last. */
+export function byPrice(a: PlateNumber, b: PlateNumber, dir: 1 | -1 = 1): number {
+  if (a.price == null || b.price == null) return Number(a.price == null) - Number(b.price == null);
+  return (a.price - b.price) * dir;
+}
+
 export function sortNumbers(list: PlateNumber[], sort: SortKey, popularity: Record<string, number> = {}): PlateNumber[] {
   const arr = [...list];
   switch (sort) {
     case 'popular': return arr.sort((a, b) => (popularity[b.id] ?? 0) - (popularity[a.id] ?? 0) || statusRank[a.status] - statusRank[b.status] || b.addedAt.localeCompare(a.addedAt));
-    case 'price-asc': return arr.sort((a, b) => a.price - b.price);
-    case 'price-desc': return arr.sort((a, b) => b.price - a.price);
+    case 'price-asc': return arr.sort((a, b) => byPrice(a, b, 1));
+    case 'price-desc': return arr.sort((a, b) => byPrice(a, b, -1));
     case 'newest': return arr.sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.id.localeCompare(b.id));
     case 'featured':
     default:
@@ -167,7 +181,7 @@ export function similarTo(target: PlateNumber, all: PlateNumber[], limit = 4): P
     .map((n) => ({
       n,
       score: (n.category === target.category ? 3 : 0) + (n.emirate === target.emirate ? 2 : 0) -
-        Math.abs(Math.log((n.price + 1) / (target.price + 1))),
+        (n.price == null || target.price == null ? 1 : Math.abs(Math.log((n.price + 1) / (target.price + 1)))),
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
