@@ -63,7 +63,8 @@ const count = (page) => page.$eval('[data-testid=result-count]', (e) => Number(e
 const ROUTES = ['/', '/numbers', '/numbers/pc-001', '/numbers/pc-019', '/wanted', '/wanted/new', '/matching', '/studio', '/list-your-number', '/how-it-works', '/about', '/contact', '/legal', '/privacy', '/terms',
   // v1.0 marketplace pages
   '/find-my-number', '/valuation', '/compare', '/sold', '/insights', '/insights/reading-number-patterns', '/faq', '/seller-guidelines', '/login', '/register',
-  '/enquiries', '/demo/submissions'];
+  '/enquiries', '/demo/submissions',
+  '/auctions', '/auctions/au-001', '/auctions/au-003', '/auctions/au-004', '/auctions/au-007'];
 
 // Independent parts run side by side; a crash in one is reported and does not hide the others.
 // E2E_ONLY=3,16 runs just those parts; E2E_JOBS sets how many run at once.
@@ -926,12 +927,107 @@ section('9', async () => {
   check('price on request is written in words in the page description', poa.includes('السعر المطلوب عند الطلب') && !poa.includes('null'));
   const sm = await (await fetch(BASE + '/sitemap.xml')).text();
   const urls = (sm.match(/<url>/g) || []).length;
-  check('sitemap lists 53 URLs (no pending listing, no account/admin pages)', urls === 53 && !sm.includes('pc-023') && !sm.includes('/account') && !sm.includes('/admin') && !sm.includes('/login'), `${urls} urls`);
+  check('sitemap lists 54 URLs (no pending listing, no account/admin pages)', urls === 54 && !sm.includes('/auctions/') && !sm.includes('pc-023') && !sm.includes('/account') && !sm.includes('/admin') && !sm.includes('/login'), `${urls} urls`);
   const acc = await (await fetch(BASE + '/account/')).text();
   check('account page pre-rendered as noindex', acc.includes('noindex'));
   const robots = await (await fetch(BASE + '/robots.txt')).text();
   check('robots.txt references sitemap', robots.includes('Sitemap:'));
 }
+});
+
+// 19. Auctions: open, sealed and invitation bidding, deposit, management, closing, rewards
+section('19', async () => {
+  const page = await newPage('desktop');
+  page.on('dialog', (x) => x.accept(x.type() === 'prompt' ? 'Test reason' : undefined));
+  const fill = async (sel, v) => { await page.waitForSelector(sel); await retype(page, sel, v); };
+  const val = (sel) => page.$eval(sel, (e) => Number(e.dataset.value)).catch(() => null);
+  const account = async (path, name, mail) => { // registers, or signs in when the account exists
+    await go(page, path);
+    if (path.startsWith('/admin')) { await fill('[data-testid=as-name]', name); await fill('[data-testid=as-email]', mail); await fill('[data-testid=as-pw]', 'password123'); await tap(page, '[data-testid=as-submit]'); await page.waitForSelector('[data-testid=admin-kpis]'); return; }
+    await tap(page, '[data-testid=role-buyer]'); await next(page);
+    await fill('[data-testid=rg-name]', name); await fill('[data-testid=rg-email]', mail); await fill('[data-testid=rg-pw]', 'password123');
+    await tap(page, '[data-testid=rg-terms]'); await tap(page, '[data-testid=rg-submit]'); await page.waitForFunction(() => /\/account/.test(location.pathname));
+  };
+  const session = (id) => page.evaluate((who) => { const u = JSON.parse(localStorage['pc.db.v1']).users.find((x) => x.email.startsWith(who)); localStorage['pc.session.v1'] = JSON.stringify({ uid: u.id, exp: Date.now() + 864e5 }); }, id);
+  const join = async (limit) => { await fill('[data-testid=join-limit]', String(limit)); await tap(page, '[data-testid=join-terms]'); await tap(page, '[data-testid=join-submit]'); await page.waitForSelector('[data-testid=my-entry]'); };
+  const bid = async (n) => { await fill('[data-testid=bid-amount]', String(n)); await tap(page, '[data-testid=bid-review]'); await sleep(150); if (await page.$('[data-testid=bid-yes]')) { await tap(page, '[data-testid=bid-yes]'); await sleep(200); } };
+
+  await go(page, '/auctions?lang=en');
+  const n = (sel) => page.$$eval(sel, (e) => e.length);
+  check('auction list shows live, upcoming and closed auctions', (await n('[data-phase=live]')) === 5 && (await n('[data-phase=upcoming]')) === 1 && (await n('[data-phase=ended]')) === 1);
+  await tap(page, '[data-testid=type-sealed]'); await sleep(100);
+  check('auction type filter picks one type', (await n('[data-testid=auction-card]')) === (await n('[data-testid=auction-card][data-type=sealed]')) && (await n('[data-testid=auction-card]')) === 2);
+  const left = () => page.$eval('[data-testid=countdown]', (e) => Number(e.dataset.left));
+  const l1 = await left(); await sleep(2100);
+  check('countdown runs', (await left()) < l1);
+  await go(page, '/auctions/au-004');
+  check('invitation auction hides its bids from others', !!(await page.$('[data-testid=invite-gate]')) && !(await page.$('[data-testid=bid-log]')) && !(await page.evaluate(() => document.body.innerText.includes('48,000'))));
+  await go(page, '/numbers/pc-009');
+  check('plate page links to its auction', !!(await page.$('[data-testid=in-auction] a')));
+
+  await account('/register?lang=en', 'Bidder One', 'one@test.example');
+  await go(page, '/auctions/au-001');
+  await fill('[data-testid=join-limit]', '70000');
+  check('deposit is 20% of the limit', (await val('[data-testid=join-deposit]')) === 14000);
+  await tap(page, '[data-testid=join-submit]'); await sleep(100);
+  check('joining needs the terms', !(await page.$('[data-testid=my-entry]')));
+  await join(70000);
+  await fill('[data-testid=bid-amount]', '52500'); await tap(page, '[data-testid=bid-review]'); await sleep(150);
+  check('a bid below the minimum raise is refused', !(await page.$('[data-testid=bid-yes]')) && !!(await page.$('#bd-err')));
+  await page.screenshot({ path: '.e2e/shots/auction-open-bid.png' });
+  await bid(61000);
+  check('bid accepted and leading', (await val('[data-testid=current-bid]')) === 61000 && !!(await page.$('[data-testid=leading]')));
+  await go(page, '/auctions/au-003'); await join(40000); await bid(30000);
+  check('sealed offer saved, others stay hidden', (await val('[data-testid=my-offer]')) === 30000 && !(await page.evaluate(() => document.body.innerText.includes('26,500'))) && (await page.$eval('[data-testid=sealed-count]', (e) => e.dataset.count)) === '3');
+  await go(page, '/auctions/au-004'); await fill('[data-testid=invite-code]', 'nope'); await tap(page, '[data-testid=invite-submit]'); await sleep(100);
+  check('wrong invitation code refused', !!(await page.$('#inv-code-err')));
+  await fill('[data-testid=invite-code]', 'pc-demo'); await tap(page, '[data-testid=invite-submit]');
+  check('invitation code opens the auction', !!(await page.waitForSelector('[data-testid=join-form]', { timeout: 3000 }).catch(() => null)));
+  await go(page, '/account?tab=rewards');
+  check('rewards count one entry per auction', (await val('[data-testid=reward-points]')) === 100);
+  await go(page, '/account?tab=auctions');
+  check('my auctions lists both', (await n('[data-testid=my-auctions] tbody tr')) === 2);
+  check('auction pages fit every width (bidder)', (await widePages(page, ['/auctions', '/auctions/au-001', '/account?tab=auctions', '/account?tab=rewards'])).length === 0);
+
+  // Administrator
+  await page.evaluate(() => localStorage.removeItem('pc.session.v1'));
+  await account('/admin/setup?lang=en', 'Site Admin', 'admin@test.example');
+  await go(page, '/auctions/au-001');
+  check('administrator cannot bid', !!(await page.$('[data-testid=blocked]')) && !(await page.$('[data-testid=join-form]')));
+  await go(page, '/admin?tab=auctions');
+  const row = (id, act) => page.evaluate((i, x) => document.querySelector(`tr[data-id="${i}"]`).nextElementSibling.querySelector(`[data-testid=${x}]`).click(), id, act);
+  await row('au-003', 'au-bidders'); await sleep(150);
+  check('sealed offers are hidden from the administrator', !(await page.$eval('[data-testid=auction-dialog]', (e) => /30,000|26,500/.test(e.innerText))));
+  await go(page, '/admin?tab=auctions');
+  await tap(page, '[data-testid=new-auction]'); await page.waitForSelector('[data-testid=auction-form]');
+  await tap(page, '[data-testid=af-publish]'); await sleep(100);
+  check('empty auction form explains what is missing', (await n('[data-testid=auction-form] .error')) === 3);
+  await page.select('[data-testid=af-plate]', 'pc-001');
+  await tap(page, 'input[name=af-type][value=invite]');
+  await fill('[data-testid=af-start]', '30000'); await tap(page, '[data-testid=af-owner]');
+  await page.screenshot({ path: '.e2e/shots/auction-admin-form.png' });
+  await tap(page, '[data-testid=af-publish]'); await sleep(200);
+  const id = await page.evaluate(() => JSON.parse(localStorage['pc.db.v1']).auctions.find((a) => a.plateId === 'pc-001')?.id);
+  check('auction created', !!id && !(await page.$('[data-testid=auction-form]')));
+  await row(id, 'au-invites'); await page.waitForSelector('[data-testid=invite-who]');
+  await fill('[data-testid=invite-who]', 'one@test.example'); await tap(page, '[data-testid=invite-add]'); await sleep(150);
+  check('member invited by email', await page.evaluate((i) => { const d = JSON.parse(localStorage['pc.db.v1']); return !!d.auctions.find((a) => a.id === i).invites[0].userId; }, id));
+  await go(page, '/admin?tab=auctions');
+  await row('au-001', 'au-close'); await sleep(200);
+  await row('au-001', 'sale-done'); await sleep(200);
+  check('closing and finishing the sale works', (await page.$eval('tr[data-id=au-001] [data-testid=au-status]', (e) => e.textContent)) === 'Sale completed');
+  await row('au-002', 'au-cancel'); await sleep(150);
+  check('auction cancelled', (await page.$eval('tr[data-id=au-002]', (e) => e.dataset.phase)) === 'cancelled');
+  await page.screenshot({ path: '.e2e/shots/auction-admin.png', fullPage: true });
+  check('auction admin fits every width', (await widePages(page, ['/admin?tab=auctions'])).length === 0);
+
+  await session('one@');
+  await go(page, '/auctions/au-001');
+  check('winner sees the result', await page.$eval('[data-testid=auction-result]', (e) => e.classList.contains('won') && e.dataset.outcome === 'completed'));
+  await go(page, '/account?tab=rewards');
+  check('win adds points and reaches silver', (await val('[data-testid=reward-points]')) === 300 && !!(await page.$('.rw-card.tier-silver')));
+  check('no errors during the auction journey', page.errors.length === 0, page.errors.join(' | '));
+  await page.close();
 });
 
 const queue = sections.filter((x) => !only.length || only.includes(x.id));

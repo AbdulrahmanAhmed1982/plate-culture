@@ -66,7 +66,7 @@ export interface ListingOverride {
 
 export interface Favorite { userId: string; listingId: string; at: string }
 export interface SavedSearch { id: string; userId: string; name: string; query: string; alert: boolean; createdAt: string; seen: string[] }
-export type NotifType = 'match' | 'price' | 'status' | 'inquiry' | 'offer' | 'system';
+export type NotifType = 'match' | 'price' | 'status' | 'inquiry' | 'offer' | 'auction' | 'system';
 export type L10n = { en: string; ar: string };
 export interface Notification { id: string; userId: string; type: NotifType; title: L10n; body: L10n; link: string; read: boolean; at: string }
 export interface Inquiry { id: string; listingId: string; fromUserId: string | null; toUserId: string | null; name: string; phone: string; message: string; status: 'new' | 'replied' | 'closed'; at: string; /** missing = sent with the form */ channel?: 'whatsapp' | 'form' }
@@ -83,6 +83,47 @@ export interface Verification { id: string; userId: string; type: 'ownership' | 
 export type EventType = 'view' | 'favorite' | 'search' | 'inquiry' | 'offer';
 export interface TrackEvent { type: EventType; listingId?: string; query?: string; at: string }
 
+/* ---------- auctions (rules in services/auctions.ts) ---------- */
+/** open = everyone sees the bids · sealed = one secret offer each, opened at closing · invite = open bidding for invited people only */
+export type AuctionType = 'open' | 'sealed' | 'invite';
+/** pending = has a winner, sale not finished · completed = sale finished · defaulted = winner withdrew · unsold = no bid, or reserve not met */
+export type AuctionOutcome = 'pending' | 'completed' | 'defaulted' | 'unsold';
+export interface AuctionInvite { code: string; label: string; userId: string | null; reusable?: boolean }
+export interface Auction {
+  id: string;
+  plateId: string;
+  plate: { code: string; number: string; emirate: EmirateId; vehicle?: VehicleType }; // copy, so results survive if the listing is removed
+  type: AuctionType;
+  startPrice: number;
+  increment: number;
+  reserve: number | null;  // hidden minimum; visitors only see whether it is met
+  depositPct: number;      // deposit as % of the bidder's own limit
+  startAt: string;
+  endAt: string;
+  extendMin: number;       // a bid in the last N minutes moves closing to N minutes after it (0 = off)
+  extensions: number;
+  goldAccess: boolean;     // invite auctions: Gold members enter without a code
+  notes: string;
+  published: boolean;
+  cancelled: boolean;
+  cancelReason?: string;
+  invites: AuctionInvite[];
+  createdAt: string;
+  startNotified?: boolean;
+  settledAt: string | null;
+  outcome: AuctionOutcome | null;
+  winnerId: string | null;
+  finalPrice: number | null;
+  sample?: boolean;
+  edited?: boolean;        // the admin changed this sample, so it is never replaced automatically
+}
+export interface Bid { id: string; auctionId: string; userId: string; amount: number; at: string }
+/** held → released (did not win) | applied (sale finished) | forfeited (winner withdrew). Local mode never moves money. */
+export type DepositStatus = 'held' | 'released' | 'applied' | 'forfeited';
+export interface AuctionEntry { auctionId: string; userId: string; limit: number; deposit: number; status: DepositStatus; at: string }
+export type RewardKind = 'bid' | 'win' | 'default' | 'adjust';
+export interface RewardEntry { id: string; userId: string; kind: RewardKind; points: number; auctionId: string | null; at: string }
+
 export interface DB {
   v: 1;
   users: User[];
@@ -98,6 +139,10 @@ export interface DB {
   verifications: Verification[];
   events: TrackEvent[];
   newsletter: { email: string; at: string }[];
+  auctions: Auction[];
+  bids: Bid[];
+  auctionEntries: AuctionEntry[];
+  rewards: RewardEntry[];
   recent: Record<string, string[]>; // userId or "guest" → listing ids
   compare: string[];                 // up to 3 listing ids (this device)
 }
@@ -105,7 +150,7 @@ export interface DB {
 const KEY = 'pc.db.v1';
 const EMPTY: DB = {
   v: 1, users: [], listings: [], overrides: {}, favorites: [], savedSearches: [], notifications: [], inquiries: [],
-  offers: [], reports: [], concierge: [], verifications: [], events: [], newsletter: [], recent: {}, compare: [],
+  offers: [], reports: [], concierge: [], verifications: [], events: [], newsletter: [], auctions: [], bids: [], auctionEntries: [], rewards: [], recent: {}, compare: [],
 };
 
 const hasStorage = () => typeof localStorage !== 'undefined';

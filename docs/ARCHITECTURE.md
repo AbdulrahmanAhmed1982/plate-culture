@@ -25,6 +25,7 @@ src/
 Decision (2026-12-20, project owner): accounts, listings and the admin dashboard run **on the visitor's device**
 (browser `localStorage`) until a backend is approved. No server, no database bill, no third-party service.
 
+- `auctions.ts` holds every auction rule (see `docs/AUCTIONS.md`); collections: auctions, bids, auctionEntries, rewards.
 - `db.ts` keeps one versioned JSON document under `pc.db.v1` with collections: users, listings, overrides,
   favorites, savedSearches, notifications, inquiries, offers, reports, concierge, verifications, events,
   newsletter, recent, compare.

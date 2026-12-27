@@ -3,7 +3,7 @@ import type { ProDict } from './pro-en';
 /** نصوص المنصة v1.0 (العربية). */
 const ar: ProDict = {
   nav: {
-    home: 'الرئيسية', explore: 'استكشف اللوحات', sell: 'بِع لوحتك', find: 'اعثر على رقمي', valuation: 'تقييم اللوحة',
+    home: 'الرئيسية', explore: 'استكشف اللوحات', sell: 'بِع لوحتك', auctions: 'المزادات', find: 'اعثر على رقمي', valuation: 'تقييم اللوحة',
     how: 'كيف نعمل', about: 'من نحن', more: 'المزيد', login: 'تسجيل الدخول', register: 'إنشاء حساب', account: 'حسابي',
     admin: 'لوحة الإدارة', logout: 'تسجيل الخروج', search: 'ابحث عن لوحة', notifications: 'التنبيهات',
     draw: 'ارسم لوحتك', wanted: 'الأرقام المطلوبة', matching: 'المطابقة الذكية', compare: 'المقارنة', sold: 'أرشيف المباع',
@@ -163,7 +163,7 @@ const ar: ProDict = {
   account: {
     title: 'حسابي', hello: 'مرحباً، {name}', role: 'نوع الحساب',
     tabs: {
-      overview: 'نظرة عامة', wishlist: 'مفضلتي', searches: 'عمليات البحث المحفوظة', alerts: 'تنبيهاتي', inquiries: 'الاستفسارات', offers: 'العروض', recent: 'شوهدت مؤخراً',
+      overview: 'نظرة عامة', wishlist: 'مفضلتي', searches: 'عمليات البحث المحفوظة', alerts: 'تنبيهاتي', inquiries: 'الاستفسارات', offers: 'العروض', auctions: 'مزاداتي', rewards: 'المكافآت', recent: 'شوهدت مؤخراً',
       listings: 'إعلاناتي', add: 'أضف لوحة جديدة', analytics: 'الأداء', verification: 'التحقق', bulk: 'إدراج جماعي', dealer: 'ملف التاجر', plans: 'خطط الاشتراك',
       profile: 'إعدادات الملف', prefs: 'تفضيلات التنبيهات',
     },
@@ -208,7 +208,7 @@ const ar: ProDict = {
   },
   admin: {
     title: 'لوحة الإدارة', lead: 'كل رقم هنا محسوب من بيانات حقيقية مسجّلة على المنصة (على هذا الجهاز في الوضع المحلي المجاني). لا شيء تقديري.',
-    tabs: { overview: 'نظرة عامة', listings: 'الإعلانات', users: 'المستخدمون', verifications: 'التحقق', concierge: 'الكونسيرج', inquiries: 'الاستفسارات', reports: 'البلاغات', analytics: 'التقارير', newsletter: 'النشرة' },
+    tabs: { overview: 'نظرة عامة', listings: 'الإعلانات', auctions: 'المزادات', users: 'المستخدمون', verifications: 'التحقق', concierge: 'الكونسيرج', inquiries: 'الاستفسارات', reports: 'البلاغات', analytics: 'التقارير', newsletter: 'النشرة' },
     kpi: { total: 'إجمالي الإعلانات', active: 'نشطة', pending: 'بانتظار الموافقة', sold: 'مباعة', buyers: 'مشترون', sellers: 'بائعون', dealers: 'تجار', inquiries: 'استفسارات جديدة', verifications: 'تحقق معلّق', concierge: 'طلبات كونسيرج', reports: 'بلاغات مفتوحة', offers: 'العروض' },
     filter: 'تصفية', all: 'الكل', search: 'بحث…', source: { sample: 'نموذجي', member: 'عضو' },
     approve: 'موافقة', reject: 'رفض', suspend: 'إيقاف', restore: 'استعادة', sold: 'تحديد كمباع', feature: 'تمييز', unfeature: 'إلغاء التمييز', verify: 'توثيق', unverify: 'إلغاء التوثيق', edit: 'تعديل السعر', pricePrompt: 'السعر الجديد بالدرهم، أو اكتب poa للسعر عند الطلب',

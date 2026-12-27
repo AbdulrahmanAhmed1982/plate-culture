@@ -7,6 +7,8 @@ const paths: Record<string, JSX.Element> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   car: <><path d="M3 16v-3l2-1 2.2-4.2A2 2 0 0 1 9 6.7h5.6a2 2 0 0 1 1.6.8L19 11.5l2 .8V16h-2M9.5 16h5M5 16H3" /><circle cx="7.2" cy="16.4" r="2" /><circle cx="16.8" cy="16.4" r="2" /></>,
   bike: <><circle cx="5.5" cy="16" r="3.5" /><circle cx="18.5" cy="16" r="3.5" /><path d="M5.5 16 9 11h6l3.5 5M9 11 7.5 8.5H5M15 11l-1.5-4H11M12 11v4H9" /></>,
+  gavel: <><path d="m13.5 4.5 6 6M10.5 7.5l6 6M12 6l3-3 6 6-3 3M9 9l-3 3 6 6 3-3" transform="translate(-.5 0)" /><path d="m9 14.5-5.5 5.5M13 21h8" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5.5l3.5 2" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
   pin: <><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,

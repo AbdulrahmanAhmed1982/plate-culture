@@ -14,10 +14,11 @@ import { isPositivePrice } from '../utils/validation';
 import Icon, { type IconName } from '../components/Icon';
 import Counter from '../components/Counter';
 import Modal from '../components/Modal';
+import AuctionsAdmin from './AuctionsAdmin';
 
-type Tab = 'overview' | 'listings' | 'users' | 'verifications' | 'concierge' | 'inquiries' | 'reports' | 'analytics' | 'newsletter';
-const TABS: Tab[] = ['overview', 'listings', 'users', 'verifications', 'concierge', 'inquiries', 'reports', 'analytics', 'newsletter'];
-const ICONS: Record<Tab, IconName> = { overview: 'grid', listings: 'list', users: 'user', verifications: 'shield', concierge: 'gem', inquiries: 'chat', reports: 'alert', analytics: 'chart', newsletter: 'mail' };
+type Tab = 'overview' | 'listings' | 'auctions' | 'users' | 'verifications' | 'concierge' | 'inquiries' | 'reports' | 'analytics' | 'newsletter';
+const TABS: Tab[] = ['overview', 'listings', 'auctions', 'users', 'verifications', 'concierge', 'inquiries', 'reports', 'analytics', 'newsletter'];
+const ICONS: Record<Tab, IconName> = { overview: 'grid', listings: 'list', auctions: 'gavel', users: 'user', verifications: 'shield', concierge: 'gem', inquiries: 'chat', reports: 'alert', analytics: 'chart', newsletter: 'mail' };
 const d10 = (iso: string) => iso.slice(0, 10);
 
 /** Real-number KPIs derived only from recorded data. */
@@ -48,7 +49,7 @@ export default function Admin() {
   const tab = (TABS.includes(sp.get('tab') as Tab) ? sp.get('tab') : 'overview') as Tab;
   const d = useDB((x) => x);
   const k = useMemo(() => kpis(d), [d]);
-  const badge: Partial<Record<Tab, number>> = { listings: k.pending, verifications: k.verifications, concierge: d.concierge.filter((c) => c.status === 'new').length, inquiries: k.inquiries, reports: k.reports };
+  const badge: Partial<Record<Tab, number>> = { listings: k.pending, auctions: d.auctions.filter((a) => a.outcome === 'pending').length, verifications: k.verifications, concierge: d.concierge.filter((c) => c.status === 'new').length, inquiries: k.inquiries, reports: k.reports };
   return (
     <>
     <div className="dash-banner"><MovingPhoto name="silhouette" /></div>
@@ -71,6 +72,7 @@ export default function Admin() {
             <m.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
               {tab === 'overview' && <Overview k={k} />}
               {tab === 'listings' && <Listings />}
+              {tab === 'auctions' && <AuctionsAdmin />}
               {tab === 'users' && <Users />}
               {tab === 'verifications' && <Verifications />}
               {tab === 'concierge' && <ConciergeList />}

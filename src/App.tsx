@@ -23,6 +23,8 @@ import { AdminSetup, Login, Register } from './pages/Auth';
 
 // Account & admin areas are code-split: visitors who only browse never download them.
 const Account = lazy(() => import('./pages/Account'));
+const Auctions = lazy(() => import('./pages/Auctions'));
+const AuctionDetail = lazy(() => import('./pages/AuctionDetail'));
 const Admin = lazy(() => import('./pages/Admin'));
 
 const Loading = () => <div className="container section"><div className="skeleton-block" aria-busy="true" /></div>;
@@ -34,6 +36,8 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="numbers" element={<Numbers />} />
         <Route path="numbers/:id" element={<NumberDetail />} />
+        <Route path="auctions" element={<Suspense fallback={<Loading />}><Auctions /></Suspense>} />
+        <Route path="auctions/:id" element={<Suspense fallback={<Loading />}><AuctionDetail /></Suspense>} />
         <Route path="wanted" element={<Wanted />} />
         <Route path="wanted/new" element={<WantedNew />} />
         <Route path="matching" element={<Matching />} />

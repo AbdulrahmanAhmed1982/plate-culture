@@ -21,6 +21,8 @@ const abs = (p) => `${SITE_URL}${BASE.replace(/\/$/, '')}${p}`;
 const { default: ar } = await import('../src/i18n/ar.ts');
 const { default: en } = await import('../src/i18n/en.ts');
 const { default: pa } = await import('../src/i18n/pro-ar.ts');
+const { default: aa } = await import('../src/i18n/auc-ar.ts');
+const { SAMPLE_AUCTIONS } = await import('../src/data/auctions.ts');
 const { ARTICLES } = await import('../src/data/insights.ts');
 const { numbers: allNumbers } = JSON.parse(readFileSync(join(root, 'src/data/numbers.json'), 'utf8'));
 // Never pre-render (or list in the sitemap) listings that are pending review or lack owner consent.
@@ -33,6 +35,7 @@ const price = (n) => n == null ? 'عند الطلب' : `${new Intl.NumberFormat(
 const pages = [
   { path: '/', m: ar.meta.home, priority: '1.0' },
   { path: '/numbers', m: ar.meta.numbers, priority: '0.9' },
+  { path: '/auctions', m: { title: `${aa.title} | PLATE CULTURE`, desc: aa.lead }, priority: '0.9' },
   { path: '/wanted', m: ar.meta.wanted, priority: '0.8' },
   { path: '/wanted/new', m: ar.meta.wantedNew, priority: '0.6' },
   { path: '/matching', m: ar.meta.matching, priority: '0.7' },
@@ -99,6 +102,13 @@ for (const page of pages) {
 writeFileSync(join(dist, '404.html'), render({ path: '/404', m: ar.meta.notFound }, { noindex: true }));
 mkdirSync(join(dist, 'demo/submissions'), { recursive: true });
 writeFileSync(join(dist, 'demo/submissions/index.html'), render({ path: '/demo/submissions', m: ar.meta.submissions }, { noindex: true }));
+
+// Sample auctions: deep links work, but trial auctions are never indexed.
+for (const s of SAMPLE_AUCTIONS) {
+  const n = allNumbers.find((x) => x.id === s.plateId);
+  mkdirSync(join(dist, 'auctions', s.id), { recursive: true });
+  writeFileSync(join(dist, 'auctions', s.id, 'index.html'), render({ path: `/auctions/${s.id}`, m: { title: `${aa.types[s.type]} · ${n.code} ${n.number} | PLATE CULTURE`, desc: aa.demo } }, { noindex: true }));
+}
 
 // Account, auth and admin pages: real HTML so deep links work, but never indexed or in the sitemap.
 for (const [path, title] of [['/login', pa.nav.login], ['/register', pa.nav.register], ['/account', pa.nav.account], ['/enquiries', 'استفساراتي'], ['/admin', pa.nav.admin], ['/admin/setup', pa.nav.admin]]) {

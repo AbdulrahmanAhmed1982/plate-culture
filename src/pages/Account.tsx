@@ -22,15 +22,16 @@ import NumberCard from '../components/NumberCard';
 import Plate from '../components/Plate';
 import Icon, { type IconName } from '../components/Icon';
 import Counter from '../components/Counter';
+import { MyAuctions, Rewards } from './AccountAuctions';
 
 type Tab = keyof ReturnType<typeof useI18n>['p']['account']['tabs'];
 const ICONS: Record<Tab, IconName> = {
-  overview: 'grid', wishlist: 'heart', searches: 'search', alerts: 'bell', inquiries: 'chat', offers: 'tag', recent: 'eye',
+  overview: 'grid', wishlist: 'heart', searches: 'search', alerts: 'bell', inquiries: 'chat', offers: 'tag', auctions: 'gavel', rewards: 'star', recent: 'eye',
   listings: 'list', add: 'plus', analytics: 'chart', verification: 'shield', bulk: 'layers', dealer: 'building', plans: 'gem', profile: 'user', prefs: 'sliders',
 };
 
 function tabsFor(u: User): Tab[] {
-  const base: Tab[] = ['overview', 'wishlist', 'searches', 'alerts', 'inquiries', 'offers', 'recent'];
+  const base: Tab[] = ['overview', 'wishlist', 'searches', 'alerts', 'inquiries', 'offers', 'auctions', 'rewards', 'recent'];
   const seller: Tab[] = can.sell(u) ? ['listings', 'add', 'analytics', 'verification'] : [];
   const dealer: Tab[] = can.bulk(u) ? ['bulk', 'dealer', 'plans'] : [];
   return [...base, ...seller, ...dealer, 'profile', 'prefs'];
@@ -94,6 +95,8 @@ function Panel({ tab, user, go }: { tab: Tab; user: User; go: (t: Tab) => void }
     case 'alerts': return <Alerts user={user} />;
     case 'inquiries': return <Inquiries user={user} />;
     case 'offers': return <Offers user={user} />;
+    case 'auctions': return <MyAuctions user={user} />;
+    case 'rewards': return <Rewards user={user} />;
     case 'recent': return <Recent user={user} />;
     case 'listings': return <MyListings user={user} go={go} />;
     case 'add': return <ListingForm user={user} />;
@@ -184,7 +187,7 @@ function NotifList({ items }: { items: ReturnType<typeof useDB<import('../servic
       <AnimatePresence initial={false}>
         {items.map((n) => (
           <m.li key={n.id} className={n.read ? '' : 'unread'} initial={{ opacity: 0, x: lang === 'ar' ? -12 : 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
-            <span className={`n-ic n-${n.type}`}><Icon name={n.type === 'offer' ? 'tag' : n.type === 'inquiry' ? 'chat' : n.type === 'price' ? 'chart' : n.type === 'match' ? 'search' : 'bell'} /></span>
+            <span className={`n-ic n-${n.type}`}><Icon name={n.type === 'auction' ? 'gavel' : n.type === 'offer' ? 'tag' : n.type === 'inquiry' ? 'chat' : n.type === 'price' ? 'chart' : n.type === 'match' ? 'search' : 'bell'} /></span>
             <div><b>{n.title[lang]}</b><p className="small">{n.body[lang]}</p><time className="small muted" dateTime={n.at}>{formatDate(d10(n.at), lang)}</time></div>
             <Link to={n.link} className="btn btn-outline btn-sm">{lang === 'ar' ? 'فتح' : 'Open'}</Link>
           </m.li>

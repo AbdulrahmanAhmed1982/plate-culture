@@ -66,6 +66,7 @@ export default function Footer() {
           <h3>{p.footer.marketplace}</h3>
           <ul>
             <li><Link to="/numbers">{p.nav.explore}</Link></li>
+            <li><Link to="/auctions">{p.nav.auctions}</Link></li>
             <li><Link to="/list-your-number">{p.nav.sell}</Link></li>
             <li><Link to="/find-my-number">{p.nav.find}</Link></li>
             <li><Link to="/valuation">{p.nav.valuation}</Link></li>

@@ -30,6 +30,7 @@ import PlateGallery from '../components/PlateGallery';
 import { useEnquiry } from '../components/Enquiry';
 import ShareButton from '../components/ShareButton';
 import Icon from '../components/Icon';
+import { InAuctionNote } from '../components/AuctionBits';
 import NotFound from './NotFound';
 
 export default function NumberDetail() {
@@ -95,6 +96,7 @@ function Detail({ n }: { n: PlateNumber }) {
           {SITE.demoMode && n.source !== 'member' && (
             <div className="notice" role="note"><Icon name="info" /><span>{t.demo.listingNote}</span></div>
           )}
+          <InAuctionNote plateId={n.id} />
           {sold && <div className="notice neutral" role="note"><Icon name="info" /><span>{t.detail.soldNote}</span></div>}
 
           <section className="panel seller-panel" aria-labelledby="seller-h" data-testid="seller-panel">

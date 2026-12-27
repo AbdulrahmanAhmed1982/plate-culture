@@ -1,7 +1,7 @@
 /** v1.0 marketplace texts (English). Arabic twin: pro-ar.ts — keys are checked by tests. */
 const en = {
   nav: {
-    home: 'Home', explore: 'Explore Plates', sell: 'Sell Your Plate', find: 'Find My Number', valuation: 'Plate Valuation',
+    home: 'Home', explore: 'Explore Plates', sell: 'Sell Your Plate', auctions: 'Auctions', find: 'Find My Number', valuation: 'Plate Valuation',
     how: 'How It Works', about: 'About Us', more: 'More', login: 'Login', register: 'Register', account: 'My account',
     admin: 'Admin dashboard', logout: 'Log out', search: 'Search plates', notifications: 'Notifications',
     draw: 'Draw Your Plate', wanted: 'Wanted Numbers', matching: 'Smart Matching', compare: 'Compare', sold: 'Sold Archive',
@@ -161,7 +161,7 @@ const en = {
   account: {
     title: 'My account', hello: 'Hello, {name}', role: 'Account type',
     tabs: {
-      overview: 'Overview', wishlist: 'My Wishlist', searches: 'Saved Searches', alerts: 'My Alerts', inquiries: 'Inquiries', offers: 'Offers', recent: 'Recently Viewed',
+      overview: 'Overview', wishlist: 'My Wishlist', searches: 'Saved Searches', alerts: 'My Alerts', inquiries: 'Inquiries', offers: 'Offers', auctions: 'My Auctions', rewards: 'Rewards', recent: 'Recently Viewed',
       listings: 'My Listings', add: 'Add New Plate', analytics: 'Performance', verification: 'Verification', bulk: 'Bulk Listings', dealer: 'Dealer Profile', plans: 'Subscription Plans',
       profile: 'Profile Settings', prefs: 'Notification Preferences',
     },
@@ -206,7 +206,7 @@ const en = {
   },
   admin: {
     title: 'Admin dashboard', lead: 'Every number here is calculated from real data recorded on this platform (this device in free local mode). Nothing is estimated.',
-    tabs: { overview: 'Overview', listings: 'Listings', users: 'Users', verifications: 'Verification', concierge: 'Concierge', inquiries: 'Inquiries', reports: 'Reports', analytics: 'Analytics', newsletter: 'Newsletter' },
+    tabs: { overview: 'Overview', listings: 'Listings', auctions: 'Auctions', users: 'Users', verifications: 'Verification', concierge: 'Concierge', inquiries: 'Inquiries', reports: 'Reports', analytics: 'Analytics', newsletter: 'Newsletter' },
     kpi: { total: 'Total listings', active: 'Active', pending: 'Pending approval', sold: 'Sold', buyers: 'Buyers', sellers: 'Sellers', dealers: 'Dealers', inquiries: 'New inquiries', verifications: 'Pending verifications', concierge: 'Concierge requests', reports: 'Open reports', offers: 'Offers' },
     filter: 'Filter', all: 'All', search: 'Search…', source: { sample: 'Sample', member: 'Member' },
     approve: 'Approve', reject: 'Reject', suspend: 'Suspend', restore: 'Restore', sold: 'Mark sold', feature: 'Feature', unfeature: 'Unfeature', verify: 'Mark verified', unverify: 'Remove verified', edit: 'Edit price', pricePrompt: 'New price in AED, or type poa for price on request',
