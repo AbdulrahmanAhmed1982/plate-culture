@@ -9,7 +9,7 @@ export default function About() {
   useSeo(t.meta.about.title, t.meta.about.desc);
   return (
     <>
-      <PageHero photo="about">
+      <PageHero photo="dawn">
           <p className="eyebrow">{t.about.eyebrow}</p>
           <h1>{t.about.title}</h1>
           <p>{t.about.lead}</p>

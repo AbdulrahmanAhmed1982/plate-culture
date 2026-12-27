@@ -17,22 +17,16 @@ main > div { min-block-size: 60vh; }
 /* ---------- Home hero ---------- */
 .hero-photo { position: absolute; inset: 0; z-index: -2; opacity: 0; transition: opacity .9s var(--ease); }
 .hero-photo.on { opacity: 1; }
-.hero-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 60%; animation: hero-drift 18s var(--ease-out) both; }
+.hero-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 86%; animation: hero-drift 18s var(--ease-out) both; }
 @keyframes hero-drift { from { transform: scale(1.07); } to { transform: scale(1); } }
-.lux-hero-veil, [dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.7) 0%, rgba(8,13,24,.22) 42%, rgba(8,13,24,.55) 100%), linear-gradient(90deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
-[dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.7) 0%, rgba(8,13,24,.22) 42%, rgba(8,13,24,.55) 100%), linear-gradient(270deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
+.lux-hero-veil, [dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.6) 0%, rgba(8,13,24,.1) 40%, rgba(8,13,24,.28) 100%), linear-gradient(90deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
+[dir='rtl'] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.6) 0%, rgba(8,13,24,.1) 40%, rgba(8,13,24,.28) 100%), linear-gradient(270deg, rgba(8,13,24,.74), rgba(8,13,24,.12) 70%); }
 .lux-hero .lead { color: rgba(255,255,255,.86); }
-.hero-plate { perspective: 1100px; align-self: end; }
-.hp-float { animation: hp-float 7s ease-in-out infinite alternate; }
-@keyframes hp-float { to { transform: translateY(-9px); } }
-.hero-plate .plate { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(16,24,39,.18), 0 40px 70px -24px rgba(0,0,0,.85), 0 0 70px -10px rgba(215,183,123,.4); }
 @media (max-width: 960px) {
-  .hero-plate { max-inline-size: 440px; inline-size: 100%; }
 }
 @media (max-width: 640px) {
   .lux-hero { min-block-size: calc(100svh - 96px); align-items: flex-end; }
   .lux-hero-inner { padding-block: 1.5rem 6.5rem; gap: 1.6rem; }
-  .hero-plate { order: -1; max-inline-size: 300px; }
   .lux-hero .ctas { flex-wrap: nowrap; gap: .6rem; margin-top: 1.5rem; }
   .lux-hero .ctas .btn { flex: 1 1 0; padding-inline: .7rem; font-size: .92rem; white-space: normal; text-align: center; line-height: 1.25; }
 }
@@ -365,14 +359,29 @@ html[lang='ar'] .auth-side .as-1 { font-family: var(--font-display-ar); font-siz
   .photo:has(+ .motion-layer[data-state='slow']:not([data-paused])) { animation: photo-drift 24s ease-in-out infinite alternate; }
 }
 @keyframes photo-drift { from { transform: scale(1.02); } to { transform: scale(1.12) translate3d(-1.5%, 1%, 0); } }
-.ph-sell .photo { object-position: 50% 62%; }
 .ph-wanted .photo { object-position: 50% 40%; }
 .ph-tail .photo { object-position: 50% 78%; }
 .ph-wheel .photo { object-position: 50% 45%; }
-.ph-about .photo { object-position: 50% 82%; }
-.ph-contact .photo { object-position: 50% 82%; }
-.ph-marina .photo { object-position: 50% 74%; }
-.ph-find .photo { object-position: 50% 40%; }
+.ph-porsche .photo { object-position: 50% 78%; }
+.ph-bentley .photo { object-position: 50% 52%; }
+.ph-showroom .photo { object-position: 50% 84%; }
+.ph-cabin .photo { object-position: 50% 45%; }
+.ph-dawn .photo { object-position: 50% 66%; }
+.ph-gclass .photo { object-position: 50% 58%; }
+.ph-rain .photo { object-position: 50% 52%; }
+.ph-silhouette .photo { object-position: 50% 48%; }
+.ph-phantom .photo { object-position: 50% 62%; }
+.ph-bike .photo { object-position: 50% 12%; }
+/* In Arabic the title is on the right, so this car faces the other way (it carries no lettering). */
+[dir='rtl'] .ph-bentley :is(.photo, .motion-layer) { scale: -1 1; }
+@media (min-width: 961px) {
+  /* Wider than the page on the side away from the title, so the car stands beside the text. */
+  .hero-photo { inset-inline: 0 -16%; }
+  .cat-head .ph-porsche, .page-hero .ph-porsche { inset-inline: 34% 0; background: none; }
+  .cat-head .ph-bike, .page-hero .ph-bike { inset-inline: 24% 0; background: none; }
+  .ph-porsche, .ph-bike { mask-image: linear-gradient(90deg, transparent, #000 26%); }
+  [dir='rtl'] :is(.ph-porsche, .ph-bike) { mask-image: linear-gradient(270deg, transparent, #000 26%); }
+}
 .hero-photo picture { position: absolute; inset: 0; }
 .cat-head { position: relative; isolation: isolate; padding-block-start: clamp(3.5rem, 9vw, 8rem); }
 .detail-hero { isolation: isolate; }
@@ -392,10 +401,59 @@ html[lang='ar'] .auth-side .as-1 { font-family: var(--font-display-ar); font-siz
 @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
 @media (max-width: 960px) {
   /* The car shows above the title, not behind it. */
-  .cat-head { padding-block-start: clamp(6.4rem, 30vw, 13rem); }
+  .cat-head { padding-block-start: clamp(8.4rem, 42vw, 17rem); }
   .em-rail { scroll-margin-top: calc(var(--header-h) + 1rem); }
   .cat-head .ph-media { inset-block-end: 24%; }
   .cat-head .ph-media::after, [dir='ltr'] .cat-head .ph-media::after { background: linear-gradient(0deg, var(--navy) 2%, rgba(16,24,39,0) 42%); }
-  .cat-head .ph-sell .photo { object-position: 50% 58%; }
+  .cat-head .ph-porsche .photo { object-position: 50% 92%; }
   [dir] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.6) 0%, rgba(8,13,24,.2) 38%, rgba(8,13,24,.8) 100%); }
+}
+@media (max-width: 640px) {
+  /* The car and its plate fill the upper half, the text stands below them. */
+  .hero-photo { inset-block-end: 46%; }
+  .hero-photo img { object-position: 50% 100%; }
+  [dir] .lux-hero-veil { background: linear-gradient(180deg, rgba(8,13,24,.55) 0%, rgba(8,13,24,.05) 22%, rgba(8,13,24,.1) 40%, #080d18 54%); }
+}
+
+/* ---------- One choice per filter, cars and motorcycles ---------- */
+.f-btn span { max-inline-size: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-in summary em { inline-size: auto; padding-inline: .55rem; }
+.veh-switch { display: flex; flex-wrap: wrap; gap: .25rem; inline-size: fit-content; max-inline-size: 100%; padding: .25rem; margin-bottom: .9rem; border-radius: 999px; background: #e9ebef; }
+.veh-switch button { border: 0; background: none; display: inline-flex; align-items: center; gap: .45rem; min-block-size: 44px; padding: 0 1.05rem; border-radius: 999px; color: var(--ink-2); font-size: .92rem; transition: background .2s, color .2s; }
+.veh-switch button b { font-weight: 600; }
+.veh-switch button span { font-size: .82rem; color: var(--muted); }
+.veh-switch button:hover { color: var(--navy); }
+.veh-switch button[aria-pressed='true'] { background: var(--navy); color: var(--white); }
+.veh-switch button[aria-pressed='true'] span { color: var(--gold-2); }
+.veh-switch svg { inline-size: 21px; block-size: 21px; }
+.veh-field { margin-bottom: 1.2rem; }
+.meta .m-bike { display: inline-flex; align-items: center; gap: .3rem; }
+.meta .m-bike svg { inline-size: 17px; block-size: 17px; }
+
+/* Motorcycle plate: code and emirate above, digits below. Takes the same height in a card as a car plate does. */
+.plate.is-bike { inline-size: 46%; margin-inline: auto; aspect-ratio: 1.5 / 1; grid-template: 42% 1fr / 38% 1fr; border-radius: clamp(6px, 4cqi, 12px); }
+.plate.is-bike .code { font-size: 20cqi; }
+.plate.is-bike .em { gap: 2cqi; }
+.plate.is-bike .em:first-child { grid-column: 1 / 3; }
+.plate.is-bike .em-ar { font-size: 10.5cqi; }
+.plate.is-bike .em-en { font-size: 5.6cqi; }
+.plate.is-bike .digits { grid-column: 1 / 3; font-size: 35cqi; line-height: .9; padding-bottom: 3cqi; }
+.plate.is-bike.len-5 .digits { font-size: 28cqi; }
+.plate.is-bike .demo-mark { font-size: 5cqi; }
+
+.bike-band { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.5rem; margin-top: 1.4rem; padding: clamp(1.4rem, 3.5vw, 2.6rem); border-radius: 22px; background: #0a0c12; color: var(--white); }
+.bike-band .photo { position: absolute; inset: 0; z-index: -2; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 40%; }
+.bike-band::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,12,18,.92) 20%, rgba(10,12,18,.15) 75%); }
+[dir='rtl'] .bike-band::before { background: linear-gradient(270deg, rgba(10,12,18,.92) 20%, rgba(10,12,18,.15) 75%); }
+.bb-txt { max-inline-size: 34rem; }
+.bb-txt h3 { display: flex; align-items: center; gap: .6rem; color: var(--white); font-size: 1.4rem; }
+.bb-txt h3 svg { inline-size: 28px; block-size: 28px; color: var(--gold); }
+.bb-txt p { margin-top: .5rem; color: rgba(255,255,255,.8); }
+.bb-txt .row-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem; }
+.bb-plates { display: grid; grid-template-columns: 150px 150px; gap: 1rem; }
+.bb-plates .plate.is-bike { inline-size: 100%; }
+@media (max-width: 860px) { .bike-band { grid-template-columns: 1fr; } .bb-plates { grid-template-columns: repeat(2, minmax(0, 150px)); } }
+@media (max-width: 960px) {
+  .veh-switch { inline-size: 100%; flex-wrap: nowrap; }
+  .veh-switch button { flex: 1 1 auto; justify-content: center; padding: 0 .55rem; font-size: .88rem; }
 }

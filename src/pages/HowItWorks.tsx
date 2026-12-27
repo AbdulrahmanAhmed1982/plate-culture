@@ -11,7 +11,7 @@ export default function HowItWorks() {
   useSeo(t.meta.how.title, t.meta.how.desc);
   return (
     <>
-      <PageHero photo="how">
+      <PageHero photo="gclass">
           <p className="eyebrow">{t.how.eyebrow}</p>
           <h1>{t.how.title}</h1>
           <p>{t.how.lead}</p>

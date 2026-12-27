@@ -1,4 +1,4 @@
-import type { EmirateId } from '../data/types';
+import type { EmirateId, VehicleType } from '../data/types';
 import type { PlateStyle } from '../components/Plate';
 import { PLATE_TEMPLATES } from '../data/plateTemplates';
 import en from '../i18n/en';
@@ -54,10 +54,32 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, fa
   return s;
 }
 
-export interface PlateSpec { code: string; number: string; emirate: EmirateId; style?: PlateStyle }
+export interface PlateSpec { code: string; number: string; emirate: EmirateId; style?: PlateStyle; vehicle?: VehicleType }
+
+/** Motorcycle plate: code and emirate above, digits below. Centred in the room a car plate of width `room` takes. */
+function drawBikePlate(ctx: CanvasRenderingContext2D, x0: number, y0: number, room: number, p: PlateSpec) {
+  const h = room / 3.1, w = h * 1.5, x = x0 + (room - w) / 2, y = y0 + (room / 4.4 - h) / 2, r = w * 0.045;
+  const c = PALETTE[p.style ?? 'classic'];
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = w * 0.08; ctx.shadowOffsetY = w * 0.03;
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, c.bg[0]); g.addColorStop(1, c.bg[1]);
+  roundRect(ctx, x, y, w, h, r); ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r); ctx.lineWidth = w * 0.012; ctx.strokeStyle = c.border; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = c.ink; ctx.direction = 'ltr';
+  if (p.code) { fitFont(ctx, p.code, 800, EN_FONT, w * 0.2, w * 0.3); ctx.fillText(p.code, x + w * 0.24, y + h * 0.26); }
+  const nx = p.code ? x + w * 0.68 : x + w / 2;
+  ctx.direction = 'rtl'; fitFont(ctx, ar.emirates[p.emirate], 600, AR_FONT, w * 0.11, w * 0.5); ctx.fillText(ar.emirates[p.emirate], nx, y + h * 0.2);
+  ctx.fillStyle = c.sub; ctx.direction = 'ltr'; const em = en.emirates[p.emirate].toUpperCase(); fitFont(ctx, em, 700, EN_FONT, w * 0.055, w * 0.5); ctx.fillText(em, nx, y + h * 0.355);
+  ctx.fillStyle = c.ink; fitFont(ctx, p.number, 800, EN_FONT, w * 0.34, w * 0.88); ctx.fillText(p.number, x + w / 2, y + h * 0.7);
+  ctx.restore();
+}
 
 /** Draw the brand plate (same proportions as the on-screen <Plate/>). */
 export function drawPlate(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, p: PlateSpec) {
+  if (p.vehicle === 'bike') { drawBikePlate(ctx, x, y, w, p); return; }
   const h = w / 4.4;
   const c = PALETTE[p.style ?? 'classic'];
   const r = w * 0.025;

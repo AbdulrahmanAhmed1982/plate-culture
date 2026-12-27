@@ -14,7 +14,8 @@ import {
   respondOffer, sanitizeListing, setInquiryStatus, statsFor, toggleAlert, type ListingInput,
 } from '../services/market';
 import { CATEGORIES, EMIRATES, plateLabel } from '../data/catalog';
-import type { CategoryId, EmirateId, PlateNumber } from '../data/types';
+import { vehicleOf, type CategoryId, type EmirateId, type PlateNumber } from '../data/types';
+import VehicleField from '../components/VehicleField';
 import { formatDate, formatPrice } from '../utils/format';
 import { toLatinDigits } from '../utils/patterns';
 import NumberCard from '../components/NumberCard';
@@ -50,7 +51,7 @@ export default function Account() {
 
   return (
     <>
-    <div className="dash-banner"><MovingPhoto name="about" /></div>
+    <div className="dash-banner"><MovingPhoto name="silhouette" /></div>
     <section className="dash">
       <div className="container dash-layout">
         <aside className="dash-side" aria-label={A.title}>
@@ -300,7 +301,7 @@ function MyListings({ user, go }: { user: User; go: (t: Tab) => void }) {
         const live = !['pending-review', 'rejected', 'suspended'].includes(l.status);
         return (
           <li key={l.id}>
-            <div className="lr-plate"><Plate code={l.code} number={l.number} emirate={l.emirate} /></div>
+            <div className="lr-plate"><Plate vehicle={l.vehicle} code={l.code} number={l.number} emirate={l.emirate} /></div>
             <div className="lr-body">
               <div className="lr-top"><b className="num">{formatPrice(l.price, lang)}</b><span className={`pill-st st-${l.status}`} data-testid="listing-status">{A.listingStatus[l.status]}</span>{l.verified && <span className="seller-tag ok"><Icon name="shield" />{p.card.verifiedSeller}</span>}</div>
               <div className="small muted">{t.emirates[l.emirate]} · {t.categories[l.category]} · {l.id.toUpperCase()} · {formatDate(d10(l.createdAt), lang)}</div>
@@ -327,7 +328,7 @@ function ListingForm({ user, existing, onDone }: { user: User; existing?: Member
   const { t, p, u } = useI18n();
   const A = p.account.add;
   const [f, setF] = useState({
-    code: existing?.code ?? '', number: existing?.number ?? '', emirate: (existing?.emirate ?? '') as EmirateId | '', category: (existing?.category ?? '') as CategoryId | '',
+    code: existing?.code ?? '', number: existing?.number ?? '', vehicle: vehicleOf(existing ?? {}), emirate: (existing?.emirate ?? '') as EmirateId | '', category: (existing?.category ?? '') as CategoryId | '',
     price: existing?.price != null ? String(existing.price) : '', onRequest: existing ? existing.price == null : false, negotiable: existing?.negotiable ?? true, description: existing?.description ?? '', ownerConfirmed: !!existing,
   });
   const [err, setErr] = useState('');
@@ -351,18 +352,19 @@ function ListingForm({ user, existing, onDone }: { user: User; existing?: Member
     if (!m) { setErr(A.invalid); return; }
     const kept = await savePhotos(m.id, photos);
     setDone(m.id.toUpperCase()); setPhotos([]);
-    setF({ code: '', number: '', emirate: '', category: '', price: '', onRequest: false, negotiable: true, description: '', ownerConfirmed: false });
+    setF({ code: '', number: '', vehicle: f.vehicle, emirate: '', category: '', price: '', onRequest: false, negotiable: true, description: '', ownerConfirmed: false });
     if (!kept) setErr(u.photos.errors.save);
   }
   return (
     <form className="form-card listing-form" noValidate onSubmit={onSubmit} data-testid={existing ? 'edit-form' : 'add-form'}>
       {!existing && <p className="muted">{A.lead}</p>}
       {done && <p className="notice ok-note" role="status" data-testid="add-success"><Icon name="check" />{fmt(A.done, { ref: done })}</p>}
-      <div className="lf-preview"><Plate code={f.code || '·'} number={f.number || '0000'} emirate={(f.emirate || 'dubai') as EmirateId} /></div>
+      <VehicleField value={f.vehicle} onChange={(v) => set('vehicle', v)} />
+      <div className="lf-preview"><Plate vehicle={f.vehicle} code={f.code || (f.vehicle === 'bike' ? '' : '·')} number={f.number || '0000'} emirate={(f.emirate || 'dubai') as EmirateId} /></div>
       <div className="grid-2">
         <div className="field"><label htmlFor="lf-em">{A.emirate}</label><select id="lf-em" className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value)} data-testid="lf-emirate"><option value="">{A.choose}</option>{EMIRATES.map((x) => <option key={x} value={x}>{t.emirates[x]}</option>)}</select></div>
         <div className="field"><label htmlFor="lf-cat">{A.category}</label><select id="lf-cat" className="select" value={f.category} onChange={(e) => set('category', e.target.value)} data-testid="lf-category"><option value="">{A.choose}</option>{CATEGORIES.map((x) => <option key={x} value={x}>{t.categories[x]}</option>)}</select></div>
-        <div className="field"><label htmlFor="lf-code">{A.code}</label><CodeSelect id="lf-code" emirate={f.emirate} needsEmirate value={f.code} onChange={(v) => set('code', v)} empty={A.choose} data-testid="lf-code" /></div>
+        <div className="field"><label htmlFor="lf-code">{A.code}</label><CodeSelect id="lf-code" vehicle={f.vehicle} emirate={f.emirate} needsEmirate value={f.code} onChange={(v) => set('code', v)} empty={A.choose} data-testid="lf-code" /></div>
         <div className="field"><label htmlFor="lf-num">{A.number}</label><input id="lf-num" className="input ltr-input num" inputMode="numeric" maxLength={5} value={f.number} onChange={(e) => set('number', toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 5))} data-testid="lf-number" /></div>
         <div className="field"><label htmlFor="lf-price">{A.price}</label><input id="lf-price" className="input ltr-input num" inputMode="numeric" value={f.onRequest ? '' : f.price} disabled={f.onRequest} onChange={(e) => set('price', toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 10))} data-testid="lf-price" />
           <label className="check"><input type="checkbox" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} data-testid="lf-on-request" /><span>{p.codes.priceOnRequest}</span></label></div>
@@ -457,8 +459,8 @@ function Bulk({ user }: { user: User }) {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
     const errs: string[] = []; const ok: ListingInput[] = [];
     lines.forEach((line, i) => {
-      const [code, number, emirate, category, price] = line.split(/[,;\t]/).map((x) => x?.trim());
-      const v = sanitizeListing({ code: code ?? '', number: number ?? '', emirate: emirate as EmirateId, category: category as CategoryId, price: /^poa$/i.test(price ?? '') ? null : Number(price), negotiable: true, description: '', ownerConfirmed: true });
+      const [code, number, emirate, category, price, vehicle] = line.split(/[,;\t]/).map((x) => x?.trim());
+      const v = sanitizeListing({ code: code ?? '', number: number ?? '', emirate: emirate as EmirateId, vehicle: /^bike$/i.test(vehicle ?? '') ? 'bike' : 'car', category: category as CategoryId, price: /^poa$/i.test(price ?? '') ? null : Number(price), negotiable: true, description: '', ownerConfirmed: true });
       if (!v) errs.push(fmt(B.invalid, { l: i + 1, e: line })); else ok.push(v);
     });
     if (!confirm) { setMsgs([p.account.add.invalid]); return; }

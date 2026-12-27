@@ -1,5 +1,5 @@
 import { isRegisteredCode } from '../data/plateCodes';
-import type { EmirateId } from '../data/types';
+import type { EmirateId, VehicleType } from '../data/types';
 
 /** UAE mobile: 05XXXXXXXX, 5XXXXXXXX, +9715XXXXXXXX or 009715XXXXXXXX (spaces/dashes allowed). */
 export function isUaeMobile(v: string): boolean {
@@ -11,7 +11,7 @@ export function isUaeMobile(v: string): boolean {
 export const isPlateNumber = (v: string) => /^[0-9]{1,5}$/.test(v.trim().replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)));
 
 /** Optional plate code: empty, or a code used in the given emirate (any emirate when none is chosen). */
-export const isPlateCode = (v: string, emirate: EmirateId | 'any' | '' = '') => v.trim() === '' || isRegisteredCode(v, emirate);
+export const isPlateCode = (v: string, emirate: EmirateId | 'any' | '' = '', vehicle: VehicleType = 'car') => v.trim() === '' || isRegisteredCode(v, emirate, vehicle);
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 

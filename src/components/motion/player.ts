@@ -1,4 +1,5 @@
-import { COMMON, SCENES, type SceneName, type Traffic } from './scenes';
+import { drawPlate, ensureFonts } from '../../utils/plateCanvas';
+import { CAR_PLATES, COMMON, PLATE, SCENES, type PlateSpot, type SceneName, type Traffic } from './scenes';
 
 const VERT = 'attribute vec2 a; varying vec2 v; void main() { v = vec2(a.x * .5 + .5, .5 - a.y * .5); gl_Position = vec4(a, 0., 1.); }';
 const DOT_VERT = `attribute vec4 a; attribute vec3 c; uniform vec4 view; uniform float px; varying vec3 k;
@@ -41,6 +42,29 @@ function lights(traffic: Traffic[], t: number, out: Float32Array) {
   return o / 7;
 }
 
+/** Matrix (by columns) that turns a point of the photograph into a point of the plate, both 0–1. */
+function plateMatrix([x0, y0, x1, y1, x2, y2, x3, y3]: PlateSpot['corners']) {
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+  const [a, b, c, d, e, f] = [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0];
+  return [e - f * h, f * g - d, d * h - e * g, c * h - b, a - c * g, b * g - a * h, b * f - c * e, c * d - a * f, a * e - b * d]; // inverse, up to scale
+}
+
+/** The four plates below each other on one square canvas. */
+async function plateSheet() {
+  await ensureFonts();
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  const ctx = cv.getContext('2d')!;
+  CAR_PLATES.forEach((number, i) => {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, i * 128, 512, 128); ctx.clip();
+    ctx.translate(0, i * 128); ctx.scale(1, 128 / (512 / 4.4));
+    drawPlate(ctx, 0, 0, 512, { code: 'PC', number, emirate: 'dubai' });
+    ctx.restore();
+  });
+  return cv;
+}
+
 export type MotionState = 'on' | 'slow' | 'off';
 
 /**
@@ -57,7 +81,7 @@ export function play(canvas: HTMLCanvasElement, img: HTMLImageElement, name: Sce
   const scene = SCENES[name], traffic = scene.traffic ?? [];
   let main: WebGLProgram, dots: WebGLProgram | null;
   try {
-    main = program(gl, VERT, `${COMMON}\nvec3 scene(vec2 p) {${scene.glsl}\n}\nvoid main() { gl_FragColor = vec4(scene(view.zw + v * view.xy), 1.); }`);
+    main = program(gl, VERT, `${COMMON}${scene.plate ? PLATE : ''}\nvec3 scene(vec2 p) {${scene.glsl}\n}\nvoid main() { vec2 p = view.zw + v * view.xy; vec3 c = scene(p); ${scene.plate ? 'c = plated(c, p); ' : ''}gl_FragColor = vec4(c, 1.); }`);
     dots = traffic.length ? program(gl, DOT_VERT, DOT_FRAG) : null;
   } catch { onState('slow'); return null; }
 
@@ -67,6 +91,19 @@ export function play(canvas: HTMLCanvasElement, img: HTMLImageElement, name: Sce
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const [k, val] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+  let plated = 0;
+  if (scene.plate) plateSheet().then((sheet) => {
+    if (dead) return;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0);
+    plated = 1;
+  }).catch(() => { /* the plate in the photograph stays */ });
+  const matrix = scene.plate && plateMatrix(scene.plate.corners);
   const buf = new Float32Array(traffic.reduce((n, x) => n + x.n, 0) * 7);
   const ratio = img.naturalWidth / img.naturalHeight;
 
@@ -101,6 +138,11 @@ export function play(canvas: HTMLCanvasElement, img: HTMLImageElement, name: Sce
     gl.uniform4fv(gl.getUniformLocation(main, 'view'), vw);
     gl.uniform1f(gl.getUniformLocation(main, 'T'), t);
     gl.uniform1f(gl.getUniformLocation(main, 'R'), ratio);
+    if (scene.plate) {
+      gl.uniform1i(gl.getUniformLocation(main, 'plates'), 1);
+      gl.uniformMatrix3fv(gl.getUniformLocation(main, 'H'), false, matrix!);
+      gl.uniform4f(gl.getUniformLocation(main, 'tone'), ...scene.plate.tone, plated);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!dots) return;
     const n = lights(traffic, t, buf);

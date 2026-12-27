@@ -8,6 +8,8 @@ import { plateEnquiry } from '../src/utils/whatsapp';
 import { enquiryRef, sendInquiry } from '../src/services/market';
 import { getDB } from '../src/services/db';
 import { articlePhoto, ARTICLES } from '../src/data/insights';
+import { matchScore } from '../src/utils/matching';
+import type { WantedRequest } from '../src/data/types';
 import en from '../src/i18n/ux-en';
 import ar from '../src/i18n/ux-ar';
 
@@ -19,6 +21,22 @@ describe('interface texts', () => {
     expect([...b.keys()].sort()).toEqual([...a.keys()].sort());
     const vars = (x: unknown) => (String(x).match(/\{\w+\}/g) ?? []).sort().join();
     for (const [k, v] of a) { expect(String(b.get(k)).trim(), k).not.toBe(''); expect(vars(b.get(k)), k).toBe(vars(v)); }
+  });
+});
+
+describe('one choice per filter', () => {
+  const allowed = { emirates: EMIRATES, categories: ['repeated', 'short'], statuses: ['available', 'sold'], traits: ['short', 'repeated'] } as never;
+  it('keeps only the first choice of links that carry several', () => {
+    const f = filtersFromParams(new URLSearchParams('emirate=dubai,sharjah&category=repeated,short&status=available,sold&trait=short,repeated&pattern=AABB&code=A&ctype=letter&featured=1&pricing=request&vehicle=bike,car'), allowed);
+    expect([f.emirates, f.categories, f.statuses, f.traits].map((x) => x.length)).toEqual([1, 1, 1, 1]);
+    expect(f.vehicle).toBe('bike');
+    expect([f.pattern, f.codeType]).toEqual(['', null]);
+  });
+  it('a motorcycle never matches a request for a car plate', () => {
+    const bike = NUMBERS.find((n) => n.vehicle === 'bike')!;
+    const want = { id: 'w', emirate: bike.emirate, code: '', digits: null, pattern: '', budgetMax: 1e6, status: 'open' } as never as WantedRequest;
+    expect(matchScore(bike, want).score).toBe(0);
+    expect(matchScore(bike, { ...want, vehicle: 'bike' }).score).toBeGreaterThan(0);
   });
 });
 

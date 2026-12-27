@@ -39,7 +39,7 @@ export function FindMyNumber() {
   useSeo(`${p.concierge.pageTitle} | PLATE CULTURE`, p.concierge.lead);
   return (
     <>
-      <PageHead photo="find" eyebrow={p.concierge.eyebrow} title={p.concierge.title} lead={p.concierge.lead} />
+      <PageHead photo="cabin" eyebrow={p.concierge.eyebrow} title={p.concierge.title} lead={p.concierge.lead} />
       <section className="section">
         <div className="container narrow-form"><div className="form-card"><ConciergeForm /></div></div>
       </section>
@@ -112,7 +112,7 @@ export function Valuation() {
 
 /* ---------------------------------------------------------------- Compare */
 export function Compare() {
-  const { t, p, lang } = useI18n();
+  const { t, p, u, lang } = useI18n();
   const C = p.compare;
   useSeo(`${C.title} | PLATE CULTURE`, C.lead, { noindex: true });
   const ids = useDB((d) => d.compare);
@@ -130,10 +130,11 @@ export function Compare() {
               <div className="table-wrap">
                 <table className="cmp-table" data-testid="compare-table">
                   <thead><tr><th scope="col"><span className="visually-hidden">—</span></th>{items.map((n) => (
-                    <th key={n.id} scope="col"><Plate code={n.code} number={n.number} emirate={n.emirate} /><div className="cmp-actions"><Link to={`/numbers/${n.id}`} className="btn btn-outline btn-sm">{p.card.details}</Link><button type="button" className="btn-link" onClick={() => toggleCompare(n.id)}>{C.remove}</button></div></th>
+                    <th key={n.id} scope="col"><Plate code={n.code} number={n.number} emirate={n.emirate} vehicle={n.vehicle} /><div className="cmp-actions"><Link to={`/numbers/${n.id}`} className="btn btn-outline btn-sm">{p.card.details}</Link><button type="button" className="btn-link" onClick={() => toggleCompare(n.id)}>{C.remove}</button></div></th>
                   ))}</tr></thead>
                   <tbody>
                     <tr><th scope="row">{C.rows.price}</th>{items.map((n) => <td key={n.id} className="num strong">{formatPrice(n.price, lang)}</td>)}</tr>
+                    <tr><th scope="row">{u.vehicle.label}</th>{items.map((n) => <td key={n.id}>{n.vehicle === 'bike' ? u.vehicle.oneBike : u.vehicle.oneCar}</td>)}</tr>
                     <tr><th scope="row">{C.rows.emirate}</th>{items.map((n) => <td key={n.id}>{t.emirates[n.emirate]}</td>)}</tr>
                     <tr><th scope="row">{C.rows.code}</th>{items.map((n) => <td key={n.id} className="ltr">{n.code || '—'}</td>)}</tr>
                     <tr><th scope="row">{C.rows.digits}</th>{items.map((n) => <td key={n.id} className="num">{n.number.length}</td>)}</tr>
@@ -178,7 +179,7 @@ export function Insights() {
   useSeo(`${p.insights.title} | PLATE CULTURE`, p.insights.lead);
   return (
     <>
-      <PageHead photo="marina" eyebrow={p.insights.eyebrow} title={p.insights.title} lead={p.insights.lead} />
+      <PageHead photo="dawn" eyebrow={p.insights.eyebrow} title={p.insights.title} lead={p.insights.lead} />
       <section className="section">
         <div className="container insight-grid two">
           {ARTICLES.map((a, i) => (
@@ -232,7 +233,7 @@ export function Faq() {
   useSeo(`${p.faq.title} | PLATE CULTURE`, p.faq.items[0].a);
   return (
     <>
-      <PageHead photo="how" title={p.faq.title} />
+      <PageHead photo="gclass" title={p.faq.title} />
       <section className="section">
         <div className="container prose faq" data-testid="faq">
           {p.faq.items.map((x, i) => (

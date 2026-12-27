@@ -50,7 +50,7 @@ export default function Contact() {
 
   return (
     <>
-      <PageHero photo="contact">
+      <PageHero photo="showroom">
           <p className="eyebrow">{t.contact.eyebrow}</p>
           <h1>{t.contact.title}</h1>
           <p>{t.contact.lead}</p>

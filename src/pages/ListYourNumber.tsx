@@ -4,7 +4,7 @@ import { useI18n } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
 import PageHero from '../components/PageHero';
 import { CATEGORIES, EMIRATES } from '../data/catalog';
-import type { CategoryId, EmirateId } from '../data/types';
+import type { CategoryId, EmirateId, VehicleType } from '../data/types';
 import { isEmail, isPlateCode, isPlateNumber, isPositivePrice, isUaeMobile } from '../utils/validation';
 import { submit } from '../services/submissions';
 import { savePhotos } from '../services/photos';
@@ -15,6 +15,7 @@ import FormField, { aria, CheckField, SegField } from '../components/FormField';
 import Stepper, { Review, StepNav, StepPanel } from '../components/Stepper';
 import PhotoUpload from '../components/PhotoUpload';
 import Plate from '../components/Plate';
+import VehicleField from '../components/VehicleField';
 import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 import { useAuth, can } from '../services/auth';
@@ -22,12 +23,12 @@ import { useAuth, can } from '../services/auth';
 type Method = 'whatsapp' | 'call' | 'email';
 interface Form {
   fullName: string; mobile: string; whatsapp: string; sameAsMobile: boolean;
-  plateCode: string; plateNumber: string; emirate: EmirateId | ''; category: CategoryId | '';
+  vehicle: VehicleType; plateCode: string; plateNumber: string; emirate: EmirateId | ''; category: CategoryId | '';
   price: string; onRequest: boolean; negotiable: 'yes' | 'no' | ''; details: string; contactMethod: Method | ''; email: string;
   authority: boolean; consent: boolean; terms: boolean;
 }
 const EMPTY: Form = {
-  fullName: '', mobile: '', whatsapp: '', sameAsMobile: true, plateCode: '', plateNumber: '', emirate: '', category: '',
+  fullName: '', mobile: '', whatsapp: '', sameAsMobile: true, vehicle: 'car', plateCode: '', plateNumber: '', emirate: '', category: '',
   price: '', onRequest: false, negotiable: '', details: '', contactMethod: '', email: '', authority: false, consent: false, terms: false,
 };
 type Errors = Partial<Record<keyof Form, string>>;
@@ -36,7 +37,7 @@ export default function ListYourNumber() {
   const { t, p, u, lang } = useI18n();
   const { user } = useAuth();
   useSeo(t.meta.list.title, t.meta.list.desc);
-  const [f, setF] = useState<Form>(EMPTY);
+  const [f, setF] = useState<Form>(() => (new URLSearchParams(location.search).get('vehicle') === 'bike' ? { ...EMPTY, vehicle: 'bike' } : EMPTY));
   const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ id: string; delivery: string; photosKept: boolean } | null>(null);
@@ -48,7 +49,7 @@ export default function ListYourNumber() {
     if (v.fullName.trim().length < 3) e.fullName = E.fullName;
     if (!v.mobile.trim()) e.mobile = E.required; else if (!isUaeMobile(v.mobile)) e.mobile = E.mobile;
     if (!v.sameAsMobile) { if (!v.whatsapp.trim()) e.whatsapp = E.required; else if (!isUaeMobile(v.whatsapp)) e.whatsapp = E.mobile; }
-    if (!isPlateCode(v.plateCode, v.emirate)) e.plateCode = E.plateCode;
+    if (!isPlateCode(v.plateCode, v.emirate, v.vehicle)) e.plateCode = E.plateCode;
     if (!v.plateNumber.trim()) e.plateNumber = E.required; else if (!isPlateNumber(v.plateNumber)) e.plateNumber = E.plateNumber;
     if (!v.emirate) e.emirate = E.required;
     if (!v.category) e.category = E.required;
@@ -82,7 +83,7 @@ export default function ListYourNumber() {
     setBusy(true); setSaveError('');
     const payload = {
       fullName: f.fullName.trim(), mobile: f.mobile.trim(), whatsapp: f.sameAsMobile ? f.mobile.trim() : f.whatsapp.trim(),
-      plateCode: f.plateCode.trim().toUpperCase(), plateNumber: f.plateNumber.trim(), emirate: f.emirate, category: f.category,
+      vehicle: f.vehicle, plateCode: f.plateCode.trim().toUpperCase(), plateNumber: f.plateNumber.trim(), emirate: f.emirate, category: f.category,
       expectedPrice: f.onRequest ? null : Number(f.price.replace(/,/g, '')), priceOnRequest: f.onRequest, negotiable: f.negotiable === 'yes', additionalDetails: f.details.trim(),
       preferredContact: f.contactMethod, email: f.email.trim(), photos: photos.length, confirmedAuthority: f.authority, consentToContact: f.consent, consentToPublishAfterReview: f.terms, status: 'pending-review',
     };
@@ -98,7 +99,7 @@ export default function ListYourNumber() {
 
   return (
     <>
-      <PageHero photo="wheel">
+      <PageHero photo={f.vehicle === 'bike' ? 'bike' : 'bentley'}>
           <p className="eyebrow">{t.list.eyebrow}</p>
           <h1>{t.list.title}</h1>
           <p>{t.list.lead}</p>
@@ -148,7 +149,8 @@ export default function ListYourNumber() {
               <StepPanel w={w} title={w.steps[w.step].title}>
                 {w.step === 0 && (
                   <>
-                    <div className="step-preview" aria-hidden="true"><Plate code={f.plateCode || (f.emirate ? '' : 'A')} number={toLatinDigits(f.plateNumber) || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} /></div>
+                    <div className="step-preview" aria-hidden="true"><Plate vehicle={f.vehicle} code={f.plateCode || (f.emirate ? '' : f.vehicle === 'bike' ? '1' : 'A')} number={toLatinDigits(f.plateNumber) || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} /></div>
+                    <VehicleField value={f.vehicle} onChange={(v) => set('vehicle', v)} />
                     <div className="grid-2">
                       <FormField id="emirate" label={t.list.fields.emirate} ok={tick('emirate')} error={errors.emirate}>
                         <select className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value as EmirateId)} {...aria('emirate', errors.emirate)}>
@@ -165,7 +167,7 @@ export default function ListYourNumber() {
                     </div>
                     <div className="grid-plate">
                       <FormField id="plateCode" label={t.list.fields.plateCode} ok={tick('plateCode')} error={errors.plateCode} hint={t.list.hints.plateCode} optional={t.common.optional}>
-                        <CodeSelect emirate={f.emirate} needsEmirate value={f.plateCode} onChange={(v) => set('plateCode', v)} empty={p.codes.none} {...aria('plateCode', errors.plateCode, t.list.hints.plateCode)} />
+                        <CodeSelect emirate={f.emirate} vehicle={f.vehicle} needsEmirate value={f.plateCode} onChange={(v) => set('plateCode', v)} empty={p.codes.none} {...aria('plateCode', errors.plateCode, t.list.hints.plateCode)} />
                       </FormField>
                       <FormField id="plateNumber" label={t.list.fields.plateNumber} ok={tick('plateNumber')} error={errors.plateNumber} hint={t.list.hints.plateNumber}>
                         <input className="input ltr-input num" inputMode="numeric" maxLength={5} placeholder={t.list.placeholders.plateNumber} value={f.plateNumber} onChange={(e) => set('plateNumber', e.target.value.replace(/[^\d\u0660-\u0669]/g, ''))} {...aria('plateNumber', errors.plateNumber, t.list.hints.plateNumber)} />
@@ -220,9 +222,10 @@ export default function ListYourNumber() {
                 )}
                 {w.step === 3 && (
                   <>
-                    <div className="step-preview" aria-hidden="true"><Plate code={f.plateCode} number={toLatinDigits(f.plateNumber)} emirate={f.emirate as EmirateId} /></div>
+                    <div className="step-preview" aria-hidden="true"><Plate vehicle={f.vehicle} code={f.plateCode} number={toLatinDigits(f.plateNumber)} emirate={f.emirate as EmirateId} /></div>
                     <Review onEdit={w.goTo} rows={[
                       { step: 0, title: S.plate, items: [
+                        [u.vehicle.label, f.vehicle === 'bike' ? u.vehicle.oneBike : u.vehicle.oneCar],
                         [t.list.fields.emirate, f.emirate && t.emirates[f.emirate]], [t.list.fields.category, f.category && t.categories[f.category]],
                         [t.list.fields.plateCode, <span className="ltr">{f.plateCode}</span>], [t.list.fields.plateNumber, <span className="ltr num">{f.plateNumber}</span>],
                       ] },
@@ -250,7 +253,7 @@ export default function ListYourNumber() {
 
         <aside className="aside-stack">
           <div className="preview-box" aria-hidden="true">
-            <Plate code={f.plateCode || (f.emirate ? '' : 'A')} number={f.plateNumber || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} />
+            <Plate vehicle={f.vehicle} code={f.plateCode || (f.emirate ? '' : f.vehicle === 'bike' ? '1' : 'A')} number={f.plateNumber || '7777'} emirate={(f.emirate || 'dubai') as EmirateId} />
             <span className="cap">{lang === 'ar' ? 'معاينة شكل الرقم' : 'Live preview'}</span>
           </div>
           <div className="notice"><Icon name="lock" /><span>{t.list.noDocs}</span></div>

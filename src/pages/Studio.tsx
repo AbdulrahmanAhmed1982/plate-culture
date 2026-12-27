@@ -65,7 +65,7 @@ export default function Studio() {
 
   return (
     <>
-      <PageHero photo="tail">
+      <PageHero photo="porsche">
           <p className="eyebrow">{t.studio.eyebrow}</p>
           <h1>{t.studio.title}</h1>
           <p>{t.studio.lead}</p>

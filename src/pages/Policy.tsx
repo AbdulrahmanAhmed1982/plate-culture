@@ -14,7 +14,7 @@ export default function Policy({ kind }: { kind: 'privacy' | 'terms' }) {
   useSeo(t.meta[kind].title, t.meta[kind].desc);
   return (
     <>
-      <PageHero photo={kind === 'privacy' ? 'marina' : 'about'}>
+      <PageHero photo="silhouette">
         <h1>{doc.title}</h1>
         <p>{doc.lead}</p>
       </PageHero>

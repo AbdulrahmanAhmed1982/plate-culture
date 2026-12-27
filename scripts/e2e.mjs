@@ -141,7 +141,7 @@ section('3', async () => {
 {
   const page = await newPage('desktop');
   await go(page, '/numbers?lang=en');
-  check('catalogue lists 22 public numbers (pending-review hidden)', (await count(page)) === 22);
+  check('catalogue lists 29 public numbers (pending-review hidden)', (await count(page)) === 29);
   await page.type('[data-testid=search-input]', '77');
   await page.waitForFunction(() => document.querySelector('[data-testid=result-count]').dataset.count === '3', { timeout: 3000 }).catch(() => {});
   check('partial search "77" → 3 results', (await count(page)) === 3, await count(page));
@@ -151,26 +151,26 @@ section('3', async () => {
   await page.click('[data-filter=emirate][data-value=dubai]');
   await sleep(150);
   const dubai = await page.$$eval('[data-testid=number-card] .meta span:first-child', (els) => els.map((e) => e.textContent.trim()));
-  check('emirate filter Dubai → 5, all Dubai', dubai.length === 5 && dubai.every((t) => t === 'Dubai'), dubai.join(','));
+  check('emirate filter Dubai → 12, all Dubai', dubai.length === 12 && dubai.every((t) => t === 'Dubai'), dubai.join(','));
   await openGroup(page, 'category');
   await page.click('[data-filter=category][data-value=repeated]');
   await sleep(150);
-  check('Dubai + Repeated → 2', (await count(page)) === 2);
+  check('Dubai + Repeated → 3', (await count(page)) === 3);
   await page.select('[data-testid=sort]', 'price-asc');
   await sleep(150);
   const ids = await page.$$eval('[data-testid=number-card]', (els) => els.map((e) => e.dataset.id));
-  check('sort low→high within filter', ids.join() === 'pc-001,pc-016', ids.join());
+  check('sort low→high within filter', ids.join() === 'pc-029,pc-001,pc-016', ids.join());
   await page.select('[data-testid=sort]', 'price-desc');
   await sleep(150);
-  check('price on request stays last when sorting high→low', (await page.$$eval('[data-testid=number-card]', (els) => els.map((e) => e.dataset.id))).join() === 'pc-001,pc-016');
+  check('price on request stays last when sorting high→low', (await page.$$eval('[data-testid=number-card]', (els) => els.map((e) => e.dataset.id))).join() === 'pc-001,pc-029,pc-016');
   const url = page.url();
   await go(page, url.replace(BASE, ''));
-  check('filters restored from shared URL', (await count(page)) === 2, url);
+  check('filters restored from shared URL', (await count(page)) === 3, url);
   await go(page, '/numbers?lang=en&min=30000&max=60000');
   const prices = await page.$$eval('[data-testid=number-card]', (els) => els.length);
-  check('price range 30K–60K → 3', prices === 3, prices);
+  check('price range 30K–60K → 4', prices === 4, prices);
   await go(page, '/numbers?lang=en&featured=1');
-  check('featured only → 6', (await count(page)) === 6);
+  check('featured only → 8', (await count(page)) === 8);
   await go(page, '/numbers?lang=en&digits=2');
   check('2-digit numbers → 3', (await count(page)) === 3);
   await go(page, '/numbers?lang=en&status=sold');
@@ -190,13 +190,13 @@ section('3', async () => {
   check('code count matches the result', (await count(page)) === 1 && page.url().includes('code=11'));
   await tap(page, '[data-filter=emirate][data-value=dubai]'); await sleep(200);
   check('choosing Dubai replaces Abu Dhabi: one emirate at a time', new URL(page.url()).searchParams.get('emirate') === 'dubai' && (await page.$$('.em-opt[aria-pressed=true]')).length === 1);
-  check('changing to Dubai clears the Abu Dhabi code and says so', !page.url().includes('code=') && (await count(page)) === 5 && (await text(page, '[data-testid=code-dropped]')).includes('11'));
+  check('changing to Dubai clears the Abu Dhabi code and says so', !page.url().includes('code=') && (await count(page)) === 12 && (await text(page, '[data-testid=code-dropped]')).includes('11'));
   check('Dubai offers letter codes', (await codes()).every((c) => /^[A-Z]+$/.test(c)));
   await go(page, '/numbers?lang=en&emirate=sharjah&code=A');
   check('shared link with an impossible code is repaired, not empty', (await count(page)) === 4 && !!(await page.$('[data-testid=code-dropped]')));
   await go(page, '/numbers?lang=en');
   const badCounts = [];
-  for (const g of ['category', 'digits', 'availability', 'seller', 'price']) {
+  for (const g of ['category', 'code', 'digits', 'pattern', 'availability', 'seller', 'price']) {
     await openGroup(page, g);
     for (const o of await page.$$eval(`.pop-${g} .chip:not(:disabled)`, (e) => e.map((x) => ({ f: x.dataset.filter, v: x.dataset.value, n: Number(x.querySelector('.count')?.textContent) })))) {
       await tap(page, `[data-filter=${o.f}][data-value="${o.v}"]`); await sleep(60);
@@ -205,6 +205,36 @@ section('3', async () => {
     }
   }
   check('every filter shows the number of results it really gives', badCounts.length === 0, badCounts.join(', '));
+  // Motorcycle plates in the seller form: list of codes in Dubai, typed elsewhere
+  await go(page, '/list-your-number?lang=en&vehicle=bike');
+  await page.select('#emirate', 'dubai'); await sleep(100);
+  const bikeCodes = await page.$$eval('#plateCode option', (e) => e.map((x) => x.value).filter(Boolean));
+  await page.select('#emirate', 'sharjah'); await sleep(100);
+  await page.type('#plateCode', 'a-1');
+  check('seller form knows motorcycle codes', bikeCodes.join() === '1,2' && (await page.$eval('#plateCode', (e) => e.tagName + e.value)) === 'INPUTA1' && !!(await page.$('.plate.is-bike')));
+  // One choice per filter: the second press replaces the first
+  const many = [];
+  for (const g of ['category', 'code', 'digits', 'pattern', 'price', 'availability', 'seller']) {
+    await go(page, '/numbers?lang=en');
+    await openGroup(page, g);
+    const opts = await page.$$eval(`.pop-${g} .chip:not(:disabled)`, (e) => e.map((x) => [x.dataset.filter, x.dataset.value]));
+    for (const [f, v] of [opts[0], opts[1], opts[opts.length - 1]]) { await tap(page, `.pop-${g} [data-filter=${f}][data-value="${v}"]`); await sleep(60); }
+    const on = await page.$$eval(`.pop-${g} .chip[aria-pressed=true]`, (e) => e.length);
+    const chips = (await page.$$('[data-testid=active-chips] button:not([data-testid=clear-all])')).length;
+    if (on !== 1 || chips !== 1) many.push(`${g}: ${on} on, ${chips} chips`);
+  }
+  check('every filter holds one choice only', many.length === 0, many.join(', '));
+  // Dubai's two-letter codes, and motorcycles
+  await go(page, '/numbers?lang=en&emirate=dubai');
+  await openGroup(page, 'code');
+  const twoLetters = [];
+  for (const c of ['AA', 'BB', 'CC']) { await tap(page, `[data-filter=code][data-value=${c}]`); await sleep(80); twoLetters.push(await count(page)); }
+  check('Dubai AA, BB and CC each show a plate', twoLetters.every((n) => n >= 1), twoLetters.join());
+  await go(page, '/numbers?lang=en');
+  await tap(page, '.cat-body > .veh-switch [data-value=bike]'); await sleep(200);
+  check('Motorcycles → 4 motorcycle plates', (await count(page)) === 4 && (await page.$$('[data-testid=number-card] .plate.is-bike')).length === 4);
+  await openGroup(page, 'code');
+  check('motorcycle codes of Dubai are offered', (await codes()).join() === '1,2');
   await go(page, '/numbers?lang=en&pricing=request');
   check('price on request filter → only POA plates', (await count(page)) >= 1 && await page.$$eval('[data-testid=number-card]', (e) => e.every((x) => x.textContent.includes('Price on request'))));
   await page.close();
@@ -230,7 +260,7 @@ section('4', async () => {
   check('mobile: the chosen emirate is visible in the rail', await page.$eval('.em-opt[aria-pressed=true]', (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }));
   await page.click('[data-testid=clear-all]');
   await sleep(200);
-  check('mobile: clear all → 22', (await count(page)) === 22);
+  check('mobile: clear all → 29', (await count(page)) === 29);
   check('mobile tab bar has five links', (await page.$$eval('[data-testid=tabbar] a', (e) => e.filter((x) => x.getBoundingClientRect().height >= 44).length)) === 5);
   await go(page, '/numbers/pc-001');
   check('plate page swaps the tab bar for the enquiry bar', !(await page.$('[data-testid=tabbar]')) && !!(await page.$('[data-testid=bar-enquire]')));
@@ -393,11 +423,11 @@ section('10', async () => {
   await openGroup(page, 'pattern');
   await tap(page, '[data-filter=pattern][data-value=ABAB]');
   await sleep(150);
-  check('shape chip ABAB → 2 (2020, 5050)', (await count(page)) === 2);
+  check('shape chip ABAB → 3 (2020, 5050, 8080)', (await count(page)) === 3);
   await tap(page, '[data-filter=pattern][data-value=ABAB]');
   await tap(page, '[data-filter=trait][data-value=palindrome]');
   await sleep(150);
-  check('trait Palindrome → 3', (await count(page)) === 3);
+  check('trait Palindrome → 7', (await count(page)) === 7);
   await tap(page, '[data-filter=trait][data-value=palindrome]');
   await tap(page, '[data-filter=trait][data-value=sequential]');
   await sleep(150);
@@ -412,10 +442,10 @@ section('10', async () => {
   await sleep(150);
   check('invalid pattern shows an error', await page.$eval('[data-testid=pattern-input]', (e) => e.getAttribute('aria-invalid') === 'true'));
   await go(page, '/numbers?lang=en&pattern=AAAA&emirate=dubai');
-  check('pattern + emirate from URL → 1', (await count(page)) === 1);
+  check('pattern + emirate from URL → 2', (await count(page)) === 2);
   await page.click('[data-testid=clear-all]');
   await sleep(150);
-  check('clear all resets to 22', (await count(page)) === 22);
+  check('clear all resets to 29', (await count(page)) === 29);
   await page.close();
 }
 });
@@ -617,7 +647,7 @@ section('16', async () => {
   await go(page, '/numbers?lang=en');
   const firstCount = (await page.$$('[data-testid=number-card]')).length;
   check('catalogue shows first page of 12', firstCount === 12, String(firstCount));
-  if (await page.$('[data-testid=load-more]')) { await tap(page, '[data-testid=load-more]'); await sleep(300); }
+  while (await page.$('[data-testid=load-more]')) { await tap(page, '[data-testid=load-more]'); await sleep(300); }
   check('load more reveals the rest', (await page.$$('[data-testid=number-card]')).length === (await count(page)));
 
   // Favourites + compare as a guest
@@ -896,7 +926,7 @@ section('9', async () => {
   check('price on request is written in words in the page description', poa.includes('السعر المطلوب عند الطلب') && !poa.includes('null'));
   const sm = await (await fetch(BASE + '/sitemap.xml')).text();
   const urls = (sm.match(/<url>/g) || []).length;
-  check('sitemap lists 46 URLs (no pending listing, no account/admin pages)', urls === 46 && !sm.includes('pc-023') && !sm.includes('/account') && !sm.includes('/admin') && !sm.includes('/login'), `${urls} urls`);
+  check('sitemap lists 53 URLs (no pending listing, no account/admin pages)', urls === 53 && !sm.includes('pc-023') && !sm.includes('/account') && !sm.includes('/admin') && !sm.includes('/login'), `${urls} urls`);
   const acc = await (await fetch(BASE + '/account/')).text();
   check('account page pre-rendered as noindex', acc.includes('noindex'));
   const robots = await (await fetch(BASE + '/robots.txt')).text();

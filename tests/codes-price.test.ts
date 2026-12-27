@@ -30,9 +30,23 @@ describe('plate code registry', () => {
     }
   });
   it('every plate shown on the site has a code its emirate uses', () => {
-    for (const n of ALL_NUMBERS) expect(isRegisteredCode(n.code, n.emirate), `${n.id} ${n.emirate} ${n.code}`).toBe(true);
+    for (const n of ALL_NUMBERS) expect(isRegisteredCode(n.code, n.emirate, n.vehicle), `${n.id} ${n.emirate} ${n.code}`).toBe(true);
     for (const w of WANTED) expect(isPlateCode(w.code, w.emirate), w.id).toBe(true);
     for (const a of ARTICLES) expect(isRegisteredCode(a.plate.code, a.plate.emirate), a.slug).toBe(true);
+  });
+  it('knows the two-letter codes Dubai uses now, and shows plates with them', () => {
+    for (const c of ['AA', 'BB', 'CC']) {
+      expect(isRegisteredCode(c, 'dubai')).toBe(true);
+      expect(ALL_NUMBERS.some((n) => n.emirate === 'dubai' && n.code === c), c).toBe(true);
+    }
+  });
+  it('motorcycles have their own codes: a short list in Dubai, typed freely elsewhere', () => {
+    expect(isRegisteredCode('2', 'dubai', 'bike')).toBe(true);
+    expect(isRegisteredCode('A', 'dubai', 'bike')).toBe(false);
+    expect(isRegisteredCode('9', 'dubai', 'bike')).toBe(false); // delivery motorcycles
+    expect(isRegisteredCode('2', 'dubai')).toBe(false);
+    expect(isRegisteredCode('7', 'sharjah', 'bike')).toBe(true);
+    expect(isRegisteredCode('7-1', 'sharjah', 'bike')).toBe(false);
   });
   it('rejects codes from another emirate', () => {
     expect(isPlateCode('A', 'abu-dhabi')).toBe(false);

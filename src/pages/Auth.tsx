@@ -21,7 +21,7 @@ function Shell({ title, lead, children }: { title: string; lead: string; childre
     <section className="auth-split">
       <MotionToggle />
       <div className="auth-side" aria-hidden="true">
-        <Photo name="auth" sizes="(max-width: 960px) 100vw, 45vw" eager decorative /><MotionLayer scene="auth" />
+        <Photo name="phantom" sizes="(max-width: 960px) 100vw, 45vw" eager decorative /><MotionLayer scene="phantom" />
         <div><LogoMark className="auth-mark" /><p className="as-1">{u.images.side1}</p><p>{u.images.side2}</p></div>
       </div>
       <div className="auth-main">

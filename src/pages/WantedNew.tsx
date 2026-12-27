@@ -4,7 +4,7 @@ import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
 import PageHero from '../components/PageHero';
 import { EMIRATES, NUMBERS } from '../data/catalog';
-import type { EmirateId, WantedRequest } from '../data/types';
+import type { EmirateId, VehicleType, WantedRequest } from '../data/types';
 import { isEmail, isPlateCode, isPositivePrice, isUaeMobile } from '../utils/validation';
 import { normalisePattern, toLatinDigits } from '../utils/patterns';
 import { listingsFor } from '../utils/matching';
@@ -15,13 +15,14 @@ import { formatPrice } from '../utils/format';
 import FormField, { aria, CheckField, SegField } from '../components/FormField';
 import Stepper, { Review, StepNav, StepPanel } from '../components/Stepper';
 import WantedCard from '../components/WantedCard';
+import VehicleField from '../components/VehicleField';
 import CodeSelect from '../components/CodeSelect';
 import Icon from '../components/Icon';
 
 type Method = 'whatsapp' | 'call' | 'email';
 interface Form {
   displayName: string; mobile: string; whatsapp: string; sameAsMobile: boolean; email: string;
-  emirate: EmirateId | 'any'; code: string; pattern: string; budgetMin: string; budgetMax: string;
+  vehicle: VehicleType; emirate: EmirateId | 'any'; code: string; pattern: string; budgetMin: string; budgetMax: string;
   description: string; contactMethod: Method | ''; showContact: boolean; consent: boolean;
 }
 type Errors = Partial<Record<keyof Form, string>>;
@@ -32,7 +33,7 @@ export default function WantedNew() {
   useSeo(t.meta.wantedNew.title, t.meta.wantedNew.desc);
   const [params] = useSearchParams();
   const initial: Form = useMemo(() => ({
-    displayName: '', mobile: '', whatsapp: '', sameAsMobile: true, email: '',
+    displayName: '', mobile: '', whatsapp: '', sameAsMobile: true, email: '', vehicle: params.get('vehicle') === 'bike' ? 'bike' : 'car',
     emirate: (EMIRATES as string[]).includes(params.get('emirate') ?? '') ? (params.get('emirate') as EmirateId) : 'any',
     code: (params.get('code') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3),
     pattern: normalisePattern(params.get('pattern') ?? ''),
@@ -50,7 +51,7 @@ export default function WantedNew() {
     if (v.displayName.trim().length < 2) e.displayName = W.errors.displayName;
     if (!v.mobile.trim()) e.mobile = E.required; else if (!isUaeMobile(v.mobile)) e.mobile = E.mobile;
     if (!v.sameAsMobile) { if (!v.whatsapp.trim()) e.whatsapp = E.required; else if (!isUaeMobile(v.whatsapp)) e.whatsapp = E.mobile; }
-    if (!isPlateCode(v.code, v.emirate)) e.code = E.plateCode;
+    if (!isPlateCode(v.code, v.emirate, v.vehicle)) e.code = E.plateCode;
     if (v.pattern.trim() && !normalisePattern(v.pattern)) e.pattern = W.errors.pattern;
     if (v.budgetMin.trim() && !isPositivePrice(v.budgetMin)) e.budgetMin = W.errors.budget;
     if (v.budgetMax.trim() && !isPositivePrice(v.budgetMax)) e.budgetMax = W.errors.budget;
@@ -77,8 +78,8 @@ export default function WantedNew() {
 
   // Live preview of the request as it would appear (and how many listings match it now)
   const previewReq: WantedRequest = {
-    id: 'preview', displayName: { en: f.displayName || '—', ar: f.displayName || '—' }, emirate: f.emirate,
-    code: isPlateCode(f.code, f.emirate) ? f.code : '', pattern: normalisePattern(f.pattern),
+    id: 'preview', displayName: { en: f.displayName || '—', ar: f.displayName || '—' }, emirate: f.emirate, vehicle: f.vehicle,
+    code: isPlateCode(f.code, f.emirate, f.vehicle) ? f.code : '', pattern: normalisePattern(f.pattern),
     budgetMin: isPositivePrice(f.budgetMin) ? toNum(f.budgetMin) : null, budgetMax: isPositivePrice(f.budgetMax) ? toNum(f.budgetMax) : null,
     description: { en: '', ar: '' }, preferredContact: 'whatsapp', createdAt: new Date().toISOString().slice(0, 10), status: 'pending-review', local: true,
   };
@@ -92,7 +93,7 @@ export default function WantedNew() {
     const whatsapp = f.sameAsMobile ? f.mobile.trim() : f.whatsapp.trim();
     const payload = {
       displayName: f.displayName.trim(), mobile: f.mobile.trim(), whatsapp, email: f.email.trim(),
-      emirate: f.emirate, code: f.code.trim().toUpperCase(), pattern: normalisePattern(f.pattern),
+      vehicle: f.vehicle, emirate: f.emirate, code: f.code.trim().toUpperCase(), pattern: normalisePattern(f.pattern),
       budgetMin: toNum(f.budgetMin), budgetMax: toNum(f.budgetMax), description: f.description.trim(),
       preferredContact: f.contactMethod, showContactPublicly: f.showContact, consent: f.consent, status: 'pending-review',
     };
@@ -100,7 +101,7 @@ export default function WantedNew() {
     setBusy(false);
     if (!res.ok) { setSaveError(E.saveFailed); return; }
     const local = addLocalWanted({
-      ref: res.id, displayName: payload.displayName, emirate: f.emirate, code: payload.code, pattern: payload.pattern,
+      ref: res.id, displayName: payload.displayName, vehicle: f.vehicle, emirate: f.emirate, code: payload.code, pattern: payload.pattern,
       budgetMin: payload.budgetMin, budgetMax: payload.budgetMax, description: payload.description,
       preferredContact: f.contactMethod as Method, contactShown: f.showContact ? whatsapp : undefined,
     });
@@ -142,6 +143,7 @@ export default function WantedNew() {
               <StepPanel w={w} title={w.steps[w.step].title}>
                 {w.step === 0 && (
                   <>
+                    <VehicleField value={f.vehicle} onChange={(v) => set('vehicle', v)} />
                     <div className="grid-2">
                       <FormField id="w-emirate" field="emirate" label={W.fields.emirate}>
                         <select className="select" value={f.emirate} onChange={(e) => set('emirate', e.target.value as EmirateId | 'any')} {...aria('w-emirate')}>
@@ -150,7 +152,7 @@ export default function WantedNew() {
                         </select>
                       </FormField>
                       <FormField id="w-code" field="code" ok={tick('code')} label={W.fields.code} error={errors.code} optional={t.common.optional}>
-                        <CodeSelect emirate={f.emirate} value={f.code} onChange={(v) => set('code', v)} empty={p.common.any} {...aria('w-code', errors.code)} />
+                        <CodeSelect emirate={f.emirate} vehicle={f.vehicle} value={f.code} onChange={(v) => set('code', v)} empty={p.common.any} {...aria('w-code', errors.code)} />
                       </FormField>
                     </div>
                     <FormField id="w-pattern" field="pattern" ok={tick('pattern')} label={W.fields.pattern} error={errors.pattern} hint={W.hints.pattern} optional={t.common.optional}>

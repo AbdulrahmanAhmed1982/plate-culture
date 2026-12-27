@@ -9,7 +9,7 @@
  * See docs/ARCHITECTURE.md.
  */
 import { useMemo, useSyncExternalStore } from 'react';
-import type { CategoryId, EmirateId, ListingStatus } from '../data/types';
+import type { CategoryId, EmirateId, ListingStatus, VehicleType } from '../data/types';
 
 export type Role = 'buyer' | 'seller' | 'dealer' | 'admin';
 export type VerifStatus = 'none' | 'pending' | 'verified' | 'rejected';
@@ -38,6 +38,7 @@ export interface MemberListing {
   code: string;
   number: string;
   emirate: EmirateId;
+  vehicle?: VehicleType; // missing = car
   category: CategoryId;
   price: number | null; // null = price on request
   negotiable: boolean;
