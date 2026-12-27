@@ -12,7 +12,7 @@ import { CompareToggle } from '../components/CompareBar';
 import { SellerTag } from '../components/NumberCard';
 import { analyze } from '../utils/identity';
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { PlateNumber } from '../data/types';
+import { vehicleOf, type PlateNumber } from '../data/types';
 import { requestsFor } from '../utils/matching';
 import { submit } from '../services/submissions';
 import IdentityPanel from '../components/IdentityPanel';
@@ -40,7 +40,7 @@ export default function NumberDetail() {
 }
 
 function Detail({ n }: { n: PlateNumber }) {
-  const { t, p, lang } = useI18n();
+  const { t, p, u, lang } = useI18n();
   const { user } = useAuth();
   const NUMBERS = useListings();
   const stats = useDB((d) => statsFor(d, n.id));
@@ -74,7 +74,7 @@ function Detail({ n }: { n: PlateNumber }) {
   return (
     <>
       <section className="detail-hero">
-        <MovingPhoto name="match" />
+        <MovingPhoto name={n.vehicle === 'bike' ? 'bike' : 'rain'} />
         <div className="container">
           <nav aria-label={t.detail.breadcrumbs} className="crumbs">
             <Link to="/">{t.nav.home}</Link><Icon name="chevron" className="flip-rtl" />
@@ -130,13 +130,14 @@ function Detail({ n }: { n: PlateNumber }) {
           <section className="panel">
             <dl className="specs" data-testid="specs">
               <div><dt>{t.detail.emirate}</dt><dd>{t.emirates[n.emirate]}</dd></div>
+              <div><dt>{u.vehicle.label}</dt><dd><Link to={`/numbers?vehicle=${vehicleOf(n)}`} className="link-arrow" style={{ color: 'inherit' }}>{n.vehicle === 'bike' ? u.vehicle.oneBike : u.vehicle.oneCar}</Link></dd></div>
               <div><dt>{t.detail.category}</dt><dd><Link to={`/numbers?category=${n.category}`} className="link-arrow" style={{ color: 'inherit' }}>{t.categories[n.category]}</Link></dd></div>
               <div><dt>{t.detail.status}</dt><dd><StatusBadge status={n.status} /></dd></div>
               <div><dt>{t.detail.digits}</dt><dd className="num">{n.number.length}</dd></div>
               <div><dt>{t.detail.ref}</dt><dd><span className="ltr">{refOf(n)}</span></dd></div>
               <div><dt>{t.detail.updated}</dt><dd><time dateTime={n.updatedAt}>{formatDate(n.updatedAt, lang)}</time></dd></div>
               <div><dt>{p.detail.listed}</dt><dd><time dateTime={n.addedAt}>{formatDate(n.addedAt, lang)}</time></dd></div>
-              <div><dt>{t.catalogue.code}</dt><dd className="ltr">{n.code}</dd></div>
+              <div><dt>{t.catalogue.code}</dt><dd className="ltr">{n.code || '—'}</dd></div>
               <div><dt>{p.detail.pattern}</dt><dd>{analyze(n.number).map((x) => t.identity.traits[x].t).join(' · ')}</dd></div>
               <div><dt>{p.account.stat.views}</dt><dd className="num" data-testid="view-count">{fmt(p.detail.views, { n: stats.views })}</dd></div>
             </dl>

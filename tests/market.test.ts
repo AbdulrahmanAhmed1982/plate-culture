@@ -165,10 +165,10 @@ describe('starts / ends / contains filters', () => {
   it('parse digits only and round-trip through the URL', () => {
     const f = filtersFromParams(new URLSearchParams('starts=7a7&ends=12345678&contains=0'), allowed);
     expect(f.starts).toBe('77');
-    expect(f.ends.length).toBeLessThanOrEqual(5);
-    expect(f.contains).toBe('0');
+    expect([f.ends, f.contains]).toEqual(['', '']); // one choice: the first one is kept
+    expect(filtersFromParams(new URLSearchParams('ends=12345678'), allowed).ends.length).toBeLessThanOrEqual(5);
     expect(filtersToParams(f).get('starts')).toBe('77');
-    expect(activeFilterCount(f)).toBe(3);
+    expect(activeFilterCount(f)).toBe(1);
   });
   it('filter the list', () => {
     const all = publicListings(getDB());

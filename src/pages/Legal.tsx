@@ -7,7 +7,7 @@ export default function Legal() {
   useSeo(t.meta.legal.title, t.meta.legal.desc);
   return (
     <>
-      <PageHero photo="about"><h1>{t.legal.title}</h1></PageHero>
+      <PageHero photo="silhouette"><h1>{t.legal.title}</h1></PageHero>
       <section className="section tight">
         <div className="container legal-list">
           {t.legal.sections.map((s) => (

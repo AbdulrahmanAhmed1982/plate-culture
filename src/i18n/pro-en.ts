@@ -187,7 +187,7 @@ const en = {
       vStatus: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }, types: { ownership: 'Ownership', dealer: 'Dealer', identity: 'Identity' },
     },
     bulk: {
-      lead: 'Paste one plate per line: code, number, emirate, category, price (or poa for price on request). The code must belong to the emirate. Emirate and category use the ids below. All rows go to review.',
+      lead: 'Paste one plate per line: code, number, emirate, category, price (or poa for price on request), then bike for a motorcycle plate. The code must belong to the emirate. Emirate and category use the ids below. All rows go to review.',
       example: 'A,7777,dubai,repeated,48000', run: 'Validate & submit', valid: '{n} valid rows', invalid: 'Line {l}: {e}', done: '{n} listings submitted for review.',
       confirm: 'I confirm the dealership owns or is authorised to sell every plate listed.', ids: 'Emirate ids', catIds: 'Category ids',
     },

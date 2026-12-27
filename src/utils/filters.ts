@@ -1,7 +1,7 @@
-import type { CategoryId, EmirateId, ListingStatus, PlateNumber } from '../data/types';
+import { vehicleOf, VEHICLES, type CategoryId, type EmirateId, type ListingStatus, type PlateNumber, type VehicleType } from '../data/types';
 import { matchPattern, normalisePattern, toLatinDigits } from './patterns';
 import { analyze, type TraitId } from './identity';
-import { codesFor, codeTypeOf, codeTypesFor, type CodeType } from '../data/plateCodes';
+import { bikeCodesFor, codesFor, codeTypeOf, codeTypesFor, type CodeType } from '../data/plateCodes';
 
 export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'popular';
 
@@ -13,6 +13,7 @@ export const SELLER_TYPES: SellerType[] = ['owner', 'dealer'];
 
 export interface Filters {
   q: string;
+  vehicle: VehicleType | null; // null = cars and motorcycles
   emirates: EmirateId[];
   categories: CategoryId[];
   minPrice: number | null;
@@ -33,9 +34,32 @@ export interface Filters {
 }
 
 export const EMPTY_FILTERS: Filters = {
-  q: '', emirates: [], categories: [], minPrice: null, maxPrice: null,
+  q: '', vehicle: null, emirates: [], categories: [], minPrice: null, maxPrice: null,
   statuses: [], featuredOnly: false, digits: null, codeType: null, pricing: null, sellers: [], code: '', pattern: '', traits: [], starts: '', ends: '', contains: '', sort: 'featured',
 };
+
+export type FilterGroup = 'category' | 'code' | 'digits' | 'pattern' | 'price' | 'availability' | 'seller';
+
+/** Every filter answers one question with one choice: picking a value starts from this empty answer. */
+export const GROUP_RESET: Record<FilterGroup, Partial<Filters>> = {
+  category: { categories: [] }, code: { code: '', codeType: null }, digits: { digits: null },
+  pattern: { traits: [], pattern: '', starts: '', ends: '', contains: '' },
+  price: { minPrice: null, maxPrice: null, pricing: null }, availability: { statuses: [] }, seller: { sellers: [], featuredOnly: false },
+};
+
+/** Older links and saved searches could carry several choices for one question: keep the first of each. */
+export function oneChoice(f: Filters): Filters {
+  const shape: Partial<Filters> = f.traits.length ? { traits: f.traits.slice(0, 1) } : f.pattern ? { pattern: f.pattern } : f.starts ? { starts: f.starts } : f.ends ? { ends: f.ends } : { contains: f.contains };
+  const range = f.minPrice != null || f.maxPrice != null;
+  return {
+    ...f,
+    emirates: f.emirates.slice(0, 1), categories: f.categories.slice(0, 1), statuses: f.statuses.slice(0, 1), sellers: f.sellers.slice(0, 1),
+    codeType: f.code ? null : f.codeType,
+    ...GROUP_RESET.pattern, ...shape,
+    pricing: range && f.pricing === 'listed' ? null : f.pricing,
+    featuredOnly: f.sellers.length ? false : f.featuredOnly,
+  };
+}
 
 /** Normalise user search text: Arabic-Indic digits → Latin, strip spaces/dashes, uppercase. */
 export function normaliseQuery(q: string): string {
@@ -74,6 +98,7 @@ export const sellerTypeOf = (n: PlateNumber): SellerType | null =>
 /** Does one listing pass every active filter? */
 export function matchesFilters(n: PlateNumber, f: Filters): boolean {
   if (!matchesQuery(n, f.q)) return false;
+  if (f.vehicle && vehicleOf(n) !== f.vehicle) return false;
   if (f.emirates.length && !f.emirates.includes(n.emirate)) return false;
   if (f.categories.length && !f.categories.includes(n.category)) return false;
   if (f.statuses.length && !f.statuses.includes(n.status)) return false;
@@ -122,8 +147,9 @@ export const countWith = (list: PlateNumber[], f: Filters, patch: Partial<Filter
 export function reconcile(f: Filters): { filters: Filters; dropped: string[] } {
   const next = { ...f };
   const dropped: string[] = [];
-  if (next.codeType && !codeTypesFor(...next.emirates).includes(next.codeType)) next.codeType = null;
-  if (next.code && next.emirates.length && !codesFor(...next.emirates).includes(next.code)) { dropped.push(next.code); next.code = ''; }
+  const bike = next.vehicle === 'bike';
+  if (next.codeType && (bike || !codeTypesFor(...next.emirates).includes(next.codeType))) next.codeType = null;
+  if (next.code && (bike ? !bikeCodesFor(...next.emirates).includes(next.code) : next.emirates.length > 0 && !codesFor(...next.emirates).includes(next.code))) { dropped.push(next.code); next.code = ''; }
   if (next.code && next.codeType && codeTypeOf(next.code) !== next.codeType) next.code = '';
   if (next.pricing === 'request') { next.minPrice = null; next.maxPrice = null; }
   return { filters: next, dropped };
@@ -170,9 +196,10 @@ export function filtersFromParams(
   allowed: { emirates: readonly EmirateId[]; categories: readonly CategoryId[]; statuses: readonly ListingStatus[]; traits: readonly TraitId[] },
 ): Filters {
   const sort = p.get('sort') as SortKey | null;
-  return {
+  return oneChoice({
     q: p.get('q') ?? '',
-    emirates: list(p.get('emirate'), allowed.emirates).slice(0, 1), // one at a time; older links could carry several
+    vehicle: list(p.get('vehicle'), VEHICLES)[0] ?? null,
+    emirates: list(p.get('emirate'), allowed.emirates),
     categories: list(p.get('category'), allowed.categories),
     statuses: list(p.get('status'), allowed.statuses),
     minPrice: num(p.get('min')),
@@ -189,13 +216,14 @@ export function filtersFromParams(
     ends: digitsOnly(p.get('ends')),
     contains: digitsOnly(p.get('contains')),
     sort: sort && ['featured', 'newest', 'price-asc', 'price-desc', 'popular'].includes(sort) ? sort : 'featured',
-  };
+  });
 }
 
 export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchParams {
   const p = new URLSearchParams();
   if (base?.get('lang')) p.set('lang', base.get('lang')!);
   if (f.q) p.set('q', f.q);
+  if (f.vehicle) p.set('vehicle', f.vehicle);
   if (f.emirates.length) p.set('emirate', f.emirates.join(','));
   if (f.categories.length) p.set('category', f.categories.join(','));
   if (f.statuses.length) p.set('status', f.statuses.join(','));
@@ -217,15 +245,15 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
 }
 
 export function activeFilterCount(f: Filters): number {
-  return (f.q ? 1 : 0) + f.emirates.length + f.categories.length + f.statuses.length +
-    (f.minPrice != null ? 1 : 0) + (f.maxPrice != null ? 1 : 0) + (f.featuredOnly ? 1 : 0) + (f.digits != null ? 1 : 0) +
+  return (f.q ? 1 : 0) + (f.vehicle ? 1 : 0) + f.emirates.length + f.categories.length + f.statuses.length +
+    (f.minPrice != null || f.maxPrice != null ? 1 : 0) + (f.featuredOnly ? 1 : 0) + (f.digits != null ? 1 : 0) +
     (f.codeType ? 1 : 0) + (f.pricing ? 1 : 0) + f.sellers.length + (f.code ? 1 : 0) + (f.pattern ? 1 : 0) + f.traits.length + (f.starts ? 1 : 0) + (f.ends ? 1 : 0) + (f.contains ? 1 : 0);
 }
 
-/** Similar numbers: same category first, then same emirate, then closest price. */
+/** Similar numbers for the same kind of vehicle: same category first, then same emirate, then closest price. */
 export function similarTo(target: PlateNumber, all: PlateNumber[], limit = 4): PlateNumber[] {
   return all
-    .filter((n) => n.id !== target.id && n.status !== 'sold')
+    .filter((n) => n.id !== target.id && n.status !== 'sold' && vehicleOf(n) === vehicleOf(target))
     .map((n) => ({
       n,
       score: (n.category === target.category ? 3 : 0) + (n.emirate === target.emirate ? 2 : 0) -

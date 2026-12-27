@@ -1,4 +1,4 @@
-import type { EmirateId, WantedRequest } from '../data/types';
+import type { EmirateId, VehicleType, WantedRequest } from '../data/types';
 
 /**
  * Wanted requests created in THIS browser. They are never published: they carry
@@ -17,7 +17,7 @@ export function listLocalWanted(): LocalWanted[] {
 }
 
 export function addLocalWanted(input: {
-  ref: string; displayName: string; emirate: EmirateId | 'any'; code: string; pattern: string;
+  ref: string; displayName: string; emirate: EmirateId | 'any'; vehicle: VehicleType; code: string; pattern: string;
   budgetMin: number | null; budgetMax: number | null; description: string;
   preferredContact: WantedRequest['preferredContact']; contactShown?: string;
 }): LocalWanted {
@@ -25,6 +25,7 @@ export function addLocalWanted(input: {
     id: input.ref.toLowerCase(),
     displayName: { en: input.displayName, ar: input.displayName },
     emirate: input.emirate,
+    vehicle: input.vehicle,
     code: input.code,
     pattern: input.pattern,
     budgetMin: input.budgetMin,

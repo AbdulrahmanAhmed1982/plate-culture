@@ -35,7 +35,7 @@ export default function NumberCard({ n, view = 'grid' }: { n: PlateNumber; view?
           <StatusBadge status={n.status} />
           <FavButton id={n.id} />
         </div>
-        <Plate code={n.code} number={n.number} emirate={n.emirate} demo={SITE.demoMode && n.source !== 'member'} />
+        <Plate code={n.code} number={n.number} emirate={n.emirate} vehicle={n.vehicle} demo={SITE.demoMode && n.source !== 'member'} />
       </div>
       <div className="body">
         <div className="price-line">
@@ -46,6 +46,7 @@ export default function NumberCard({ n, view = 'grid' }: { n: PlateNumber; view?
         </div>
         <div className="meta">
           <span>{t.emirates[n.emirate]}</span>
+          {n.vehicle === 'bike' && <span className="m-bike"><Icon name="bike" />{u.vehicle.oneBike}</span>}
           <span>{t.categories[n.category]}</span>
           <span className="m-extra">{len === 1 ? u.card.digits1 : fmt(u.card.digits, { n: len })}</span>
         </div>

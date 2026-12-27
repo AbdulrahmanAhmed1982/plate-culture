@@ -22,7 +22,7 @@ export default function ShareCard({ n, url }: { n: PlateNumber; url: string }) {
   const text = fmt(t.share.text, { plate: label, emirate: t.emirates[n.emirate], price, status, url });
 
   const spec = () => ({
-    code: n.code, number: n.number, emirate: n.emirate, lang,
+    code: n.code, number: n.number, emirate: n.emirate, vehicle: n.vehicle, lang,
     priceText: price, statusText: `${status} · ${refOf(n)}`,
     footer: url.replace(/^https?:\/\//, ''),
     badge: SITE.demoMode ? t.share.cardDemo : undefined,

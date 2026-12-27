@@ -2,6 +2,11 @@ export type EmirateId =
   | 'dubai' | 'abu-dhabi' | 'sharjah' | 'ajman'
   | 'ras-al-khaimah' | 'fujairah' | 'umm-al-quwain';
 
+/** What the plate is made for. Listings without it are car plates. */
+export type VehicleType = 'car' | 'bike';
+export const VEHICLES: VehicleType[] = ['car', 'bike'];
+export const vehicleOf = (x: { vehicle?: VehicleType }): VehicleType => x.vehicle ?? 'car';
+
 export type CategoryId =
   | 'repeated' | 'short' | 'pattern' | 'classic' | 'personal' | 'smart-deal';
 
@@ -18,6 +23,7 @@ export interface PlateNumber {
   code: string;          // plate code as listed in plate-codes.json, e.g. "A", "AA", "11"
   number: string;        // digits kept as string so leading characters are preserved
   emirate: EmirateId;
+  vehicle?: VehicleType; // missing = car
   category: CategoryId;
   price: number | null;  // asking price in AED, null = price on request
   negotiable: boolean;
@@ -44,6 +50,7 @@ export interface WantedRequest {
   id: string;                       // "wr-001"
   displayName: { en: string; ar: string };
   emirate: EmirateId | 'any';
+  vehicle?: VehicleType;            // missing = car
   code: string;                     // "" = any code
   pattern: string;                  // digits, ? = any digit, letters = shape (e.g. AABB). "" = any
   budgetMin: number | null;

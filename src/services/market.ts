@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 import { ALL_NUMBERS, CATEGORIES, EMIRATES, STATUSES } from '../data/catalog';
-import type { CategoryId, EmirateId, PlateNumber } from '../data/types';
+import { vehicleOf, type CategoryId, type EmirateId, type PlateNumber, type VehicleType } from '../data/types';
 import { isRegisteredCode } from '../data/plateCodes';
 import { deletePhotos } from './photos';
 import { formatPriceInline } from '../utils/format';
@@ -23,7 +23,7 @@ const HIDDEN: MemberListingStatus[] = ['pending-review', 'rejected', 'suspended'
 
 function memberToPlate(m: MemberListing, owner?: User): PlateNumber {
   return {
-    id: m.id, code: m.code, number: m.number, emirate: m.emirate, category: m.category, price: m.price,
+    id: m.id, code: m.code, number: m.number, emirate: m.emirate, vehicle: m.vehicle, category: m.category, price: m.price,
     negotiable: m.negotiable,
     status: (HIDDEN.includes(m.status) ? 'pending-review' : m.status) as PlateNumber['status'],
     suspended: m.status === 'suspended' || m.status === 'rejected',
@@ -162,23 +162,24 @@ export function toggleFavorite(userId: string, listingId: string): boolean {
 /* ------------------------------------------------------------------ member listings */
 
 export interface ListingInput {
-  code: string; number: string; emirate: EmirateId; category: CategoryId; price: number | null; negotiable: boolean; description: string; ownerConfirmed: boolean;
+  code: string; number: string; emirate: EmirateId; vehicle?: VehicleType; category: CategoryId; price: number | null; negotiable: boolean; description: string; ownerConfirmed: boolean;
 }
 
 export const validNumber = (s: string) => /^[0-9]{1,5}$/.test(s);
 
 /** `current` lets the owner edit an older listing whose unchanged code is not in the registry. */
-export function sanitizeListing(i: ListingInput, current?: Pick<ListingInput, 'code' | 'emirate'>): ListingInput | null {
+export function sanitizeListing(i: ListingInput, current?: Pick<ListingInput, 'code' | 'emirate' | 'vehicle'>): ListingInput | null {
   // Validate the full value: never truncate a too-long code or number into a different, valid-looking plate.
   const code = clean(i.code, 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const number = clean(i.number, 20).replace(/\D/g, '');
   if (!validNumber(number)) return null;
   if (!EMIRATES.includes(i.emirate) || !CATEGORIES.includes(i.category)) return null;
-  const unchanged = current?.code === code && current.emirate === i.emirate;
-  if (!unchanged && !isRegisteredCode(code, i.emirate)) return null;
+  const vehicle = vehicleOf(i);
+  const unchanged = current?.code === code && current.emirate === i.emirate && vehicleOf(current) === vehicle;
+  if (!unchanged && !isRegisteredCode(code, i.emirate, vehicle)) return null;
   const price = i.price === null ? null : Math.round(Number(i.price)); // null = price on request
   if (price !== null && !isPriceInRange(price)) return null;
-  return { code, number, emirate: i.emirate, category: i.category, price, negotiable: !!i.negotiable, description: clean(i.description, 800), ownerConfirmed: !!i.ownerConfirmed };
+  return { code, number, emirate: i.emirate, vehicle, category: i.category, price, negotiable: !!i.negotiable, description: clean(i.description, 800), ownerConfirmed: !!i.ownerConfirmed };
 }
 
 export function createListing(owner: User, input: ListingInput): MemberListing | null {
@@ -209,7 +210,7 @@ export function editListing(actor: User, id: string, patch: Partial<ListingInput
   update((d) => {
     const x = d.listings.find((y) => y.id === id)!;
     const priceChanged = v.price !== x.price;
-    const identityChanged = v.code !== x.code || v.number !== x.number || v.emirate !== x.emirate;
+    const identityChanged = v.code !== x.code || v.number !== x.number || v.emirate !== x.emirate || vehicleOf(v) !== vehicleOf(x);
     Object.assign(x, v, { updatedAt: nowIso() });
     if (priceChanged) {
       x.priceHistory.push({ price: v.price, at: nowIso() });
@@ -443,7 +444,7 @@ const knownPrice = (n: PlateNumber) => (n.status === 'sold' && n.soldPriceDisclo
 export function valuate(all: PlateNumber[], emirate: EmirateId, code: string, number: string): Valuation {
   const traits = analyze(number);
   const comps = all
-    .filter((n) => knownPrice(n) != null && n.number.length === number.length && !(n.code === code && n.number === number && n.emirate === emirate))
+    .filter((n) => vehicleOf(n) === 'car' && knownPrice(n) != null && n.number.length === number.length && !(n.code === code && n.number === number && n.emirate === emirate))
     .map((n) => {
       const tr = analyze(n.number);
       const shared = traits.filter((x) => tr.includes(x) && x !== 'unique').length;

@@ -46,6 +46,20 @@
     { "id": "pc-022", "code": "17", "number": "7117", "emirate": "abu-dhabi", "category": "pattern", "price": 13500, "negotiable": true, "status": "available", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-12", "updatedAt": "2026-12-16",
       "description": {"en": "A mirror number that reads the same in both directions, framed by two sevens.", "ar": "رقم مرآة يُقرأ بالاتجاهين بالشكل نفسه، تحيط به سبعتان."} },
     { "id": "pc-023", "code": "H", "number": "6060", "emirate": "ajman", "category": "pattern", "price": 9000, "negotiable": true, "status": "pending-review", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-17", "updatedAt": "2026-12-17",
-      "description": {"en": "Pending review example — this record must never appear on the public site.", "ar": "مثال لطلب قيد المراجعة — يجب ألا يظهر هذا السجل في الموقع العام."} }
+      "description": {"en": "Pending review example — this record must never appear on the public site.", "ar": "مثال لطلب قيد المراجعة — يجب ألا يظهر هذا السجل في الموقع العام."} },
+    { "id": "pc-024", "code": "AA", "number": "808", "emirate": "dubai", "category": "pattern", "price": null, "negotiable": true, "status": "available", "featured": true, "verified": false, "ownerConsent": true, "addedAt": "2026-12-27", "updatedAt": "2026-12-27",
+      "description": {"en": "A mirrored 808 on Dubai's two-letter code AA — short, balanced and easy to remember.", "ar": "الرقم المتناظر 808 على كود دبي الجديد AA؛ قصير ومتوازن وسهل الحفظ."} },
+    { "id": "pc-025", "code": "BB", "number": "4004", "emirate": "dubai", "category": "pattern", "price": 58000, "negotiable": true, "status": "available", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-27", "updatedAt": "2026-12-27",
+      "description": {"en": "Two fours around two zeros on code BB, the same from both sides.", "ar": "أربعتان تحيطان بصفرين على الكود BB، ويُقرأ الرقم بالشكل نفسه من الجهتين."} },
+    { "id": "pc-026", "code": "CC", "number": "15151", "emirate": "dubai", "category": "pattern", "price": 17500, "negotiable": true, "status": "available", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-27", "updatedAt": "2026-12-27",
+      "description": {"en": "An alternating one-five rhythm across five digits on code CC.", "ar": "إيقاع متناوب من الواحد والخمسة على خمس خانات مع الكود CC."} },
+    { "id": "pc-027", "vehicle": "bike", "code": "2", "number": "500", "emirate": "dubai", "category": "classic", "price": 19000, "negotiable": true, "status": "available", "featured": true, "verified": false, "ownerConsent": true, "addedAt": "2026-12-27", "updatedAt": "2026-12-27",
+      "description": {"en": "A round five hundred for a motorcycle — three digits that stay readable on a small plate.", "ar": "خمسمئة كاملة لدراجة نارية؛ ثلاث خانات تبقى واضحة على لوحة صغيرة."} },
+    { "id": "pc-028", "vehicle": "bike", "code": "1", "number": "8080", "emirate": "dubai", "category": "pattern", "price": 9500, "negotiable": true, "status": "available", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-26", "updatedAt": "2026-12-27",
+      "description": {"en": "Repeating 80-80 pattern, a lively match for a sports motorcycle.", "ar": "نمط 80-80 المتكرر، مناسب لدراجة رياضية."} },
+    { "id": "pc-029", "vehicle": "bike", "code": "2", "number": "4444", "emirate": "dubai", "category": "repeated", "price": 24000, "negotiable": false, "status": "available", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-26", "updatedAt": "2026-12-27",
+      "description": {"en": "Four identical fours for a motorcycle that should be recognised at a glance.", "ar": "أربع أربعات متطابقة لدراجة تُعرف من أول نظرة."} },
+    { "id": "pc-030", "vehicle": "bike", "code": "1", "number": "36963", "emirate": "dubai", "category": "smart-deal", "price": 3200, "negotiable": true, "status": "available", "featured": false, "verified": false, "ownerConsent": true, "addedAt": "2026-12-25", "updatedAt": "2026-12-27",
+      "description": {"en": "Five digits that mirror each other, at a sensible price for a first special motorcycle plate.", "ar": "خمس خانات متناظرة بسعر معقول لأول لوحة دراجة مميزة."} }
   ]
 }

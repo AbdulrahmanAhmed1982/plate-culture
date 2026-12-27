@@ -9,12 +9,12 @@ import { popularity, saveSearch, track, useListings } from '../services/market';
 import { useDB } from '../services/db';
 import { useAuth } from '../services/auth';
 import {
-  activeFilterCount, applyFilters, EMPTY_FILTERS, filtersFromParams, filtersToParams, reconcile, type Filters, type SortKey,
+  activeFilterCount, applyFilters, EMPTY_FILTERS, filtersFromParams, filtersToParams, GROUP_RESET, reconcile, type FilterGroup, type Filters, type SortKey,
 } from '../utils/filters';
 import { whatsappLink } from '../utils/whatsapp';
 import { SEARCH_TRAITS } from '../utils/identity';
 import NumberCard from '../components/NumberCard';
-import { EmirateRail, FilterBar, FilterDrawer, fmtK } from '../components/FilterPanel';
+import { EmirateRail, FilterBar, FilterDrawer, usePicked, VehicleSwitch } from '../components/FilterPanel';
 import Icon from '../components/Icon';
 
 const ALLOWED = { emirates: EMIRATES, categories: CATEGORIES, statuses: STATUSES, traits: SEARCH_TRAITS };
@@ -71,28 +71,19 @@ export default function Numbers() {
     saveSearch(user.id, saveName || p.catalog.saveSearch, params.toString(), saveAlert);
     setSaveOpen(false); setSaveName(''); setSavedMsg(true); setTimeout(() => setSavedMsg(false), 3000);
   }
+  const bikes = filters.vehicle === 'bike';
   const active = activeFilterCount(filters);
   const resultsText = results.length === 1 ? t.catalogue.result1 : fmt(t.catalogue.results, { n: results.length });
   const droppedCode = droppedNow || dropped[0] || '';
 
+  const picked = usePicked();
   const chipsActive: { key: string; label: string; remove: () => void }[] = [
     ...(filters.q ? [{ key: 'q', label: `“${filters.q}”`, remove: () => update({ q: '' }) }] : []),
-    ...filters.emirates.map((e) => ({ key: e, label: t.emirates[e], remove: () => update({ emirates: filters.emirates.filter((x) => x !== e) }) })),
-    ...filters.categories.map((c) => ({ key: c, label: t.categories[c], remove: () => update({ categories: filters.categories.filter((x) => x !== c) }) })),
-    ...filters.statuses.map((s) => ({ key: s, label: t.status[s], remove: () => update({ statuses: filters.statuses.filter((x) => x !== s) }) })),
-    ...(filters.minPrice != null ? [{ key: 'min', label: `${t.catalogue.min} ${fmtK(filters.minPrice)}`, remove: () => update({ minPrice: null }) }] : []),
-    ...(filters.maxPrice != null ? [{ key: 'max', label: `${t.catalogue.max} ${fmtK(filters.maxPrice)}`, remove: () => update({ maxPrice: null }) }] : []),
-    ...(filters.codeType ? [{ key: 'ctype', label: `${u.filters.codeType}: ${filters.codeType === 'letter' ? u.filters.letters : u.filters.numbers}`, remove: () => update({ codeType: null }) }] : []),
-    ...(filters.pricing ? [{ key: 'pricing', label: filters.pricing === 'listed' ? u.filters.listed : u.filters.request, remove: () => update({ pricing: null }) }] : []),
-    ...filters.sellers.map((x) => ({ key: `se-${x}`, label: `${u.filters.seller}: ${u.filters[x]}`, remove: () => update({ sellers: filters.sellers.filter((y) => y !== x) }) })),
-    ...(filters.featuredOnly ? [{ key: 'feat', label: t.catalogue.featuredOnly, remove: () => update({ featuredOnly: false }) }] : []),
-    ...(filters.code ? [{ key: 'code', label: `${t.catalogue.code}: ${filters.code}`, remove: () => update({ code: '' }) }] : []),
-    ...(filters.pattern ? [{ key: 'pat', label: `${t.catalogue.pattern}: ${filters.pattern}`, remove: () => update({ pattern: '' }) }] : []),
-    ...filters.traits.map((x) => ({ key: `tr-${x}`, label: t.identity.traits[x].t, remove: () => update({ traits: filters.traits.filter((y) => y !== x) }) })),
-    ...(filters.starts ? [{ key: 'st', label: `${p.catalog.starts} ${filters.starts}`, remove: () => update({ starts: '' }) }] : []),
-    ...(filters.ends ? [{ key: 'en', label: `${p.catalog.ends} ${filters.ends}`, remove: () => update({ ends: '' }) }] : []),
-    ...(filters.contains ? [{ key: 'co', label: `${p.catalog.contains} ${filters.contains}`, remove: () => update({ contains: '' }) }] : []),
-    ...(filters.digits != null ? [{ key: 'dig', label: `${t.catalogue.digits}: ${filters.digits >= 5 ? t.catalogue.digits5 : filters.digits}`, remove: () => update({ digits: null }) }] : []),
+    ...(filters.vehicle ? [{ key: 'vehicle', label: u.vehicle[filters.vehicle], remove: () => update({ vehicle: null }) }] : []),
+    ...filters.emirates.map((e) => ({ key: e, label: t.emirates[e], remove: () => update({ emirates: [] }) })),
+    ...(Object.keys(GROUP_RESET) as FilterGroup[]).filter((g) => picked(g, filters)).map((g) => ({
+      key: g, label: g === 'category' || g === 'availability' ? picked(g, filters) : `${u.filters[g]}: ${picked(g, filters)}`, remove: () => update(GROUP_RESET[g]),
+    })),
   ];
 
   const clearAll = () => { setQDraft(''); setDroppedNow(''); setParams(filtersToParams({ ...EMPTY_FILTERS, sort: filters.sort }, params), { replace: true }); };
@@ -100,9 +91,9 @@ export default function Numbers() {
   return (
     <>
       <section className="cat-head">
-        <MovingPhoto name="sell" />
+        <MovingPhoto name={bikes ? 'bike' : 'porsche'} />
         <div className="container">
-          <h1>{t.catalogue.title}</h1>
+          <h1>{bikes ? u.vehicle.bikesTitle : t.catalogue.title}</h1>
           <p>{t.catalogue.lead}</p>
           <form className="cat-search" role="search" onSubmit={(e) => { e.preventDefault(); update({ q: qDraft.trim() }); }}>
             <div className="box">
@@ -116,6 +107,7 @@ export default function Numbers() {
       </section>
 
       <section className="cat-body container">
+        <VehicleSwitch list={NUMBERS} f={filters} update={update} />
         <EmirateRail list={NUMBERS} f={filters} update={update} />
         <div className="f-dock">
           <FilterBar list={NUMBERS} f={filters} update={update} results={results.length} />

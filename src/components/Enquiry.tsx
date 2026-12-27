@@ -47,7 +47,7 @@ function Sheet({ req, onClose }: { req: Request; onClose: () => void }) {
   return (
     <div className="enq">
       <div className="enq-plate">
-        <Plate code={n.code} number={n.number} emirate={n.emirate} />
+        <Plate code={n.code} number={n.number} emirate={n.emirate} vehicle={n.vehicle} />
         <div><b className="num">{formatPrice(n.price, lang)}</b><span className="small muted">{t.emirates[n.emirate]} · <span className="ltr">{refOf(n)}</span></span></div>
       </div>
       <div className="seg-tabs" role="tablist" aria-label={u.enquiry.ask}>
@@ -69,7 +69,7 @@ function WhatsAppPanel({ req: { n, topics: first, id }, onClose }: { req: Reques
   const [edited, setEdited] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const ref = enquiryRef(id);
-  const auto = plateEnquiry({ lang, plate: plateLabel(n), emirate: t.emirates[n.emirate], listing: refOf(n), ref, topics, name: name.trim() });
+  const auto = plateEnquiry({ lang, plate: plateLabel(n), emirate: n.vehicle === 'bike' ? `${t.emirates[n.emirate]}${lang === 'ar' ? '، ' : ', '}${u.vehicle.oneBike}` : t.emirates[n.emirate], listing: refOf(n), ref, topics, name: name.trim() });
   const text = edited ?? auto;
   // The reference must survive edits, otherwise the chat cannot be matched to the saved enquiry.
   const message = text.includes(ref) ? text : `${text.trim()}\n${ref}`;

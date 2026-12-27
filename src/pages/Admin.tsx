@@ -51,7 +51,7 @@ export default function Admin() {
   const badge: Partial<Record<Tab, number>> = { listings: k.pending, verifications: k.verifications, concierge: d.concierge.filter((c) => c.status === 'new').length, inquiries: k.inquiries, reports: k.reports };
   return (
     <>
-    <div className="dash-banner"><MovingPhoto name="marina" /></div>
+    <div className="dash-banner"><MovingPhoto name="silhouette" /></div>
     <section className="dash admin">
       <div className="container dash-layout">
         <aside className="dash-side" aria-label={A.title}>

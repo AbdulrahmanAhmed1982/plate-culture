@@ -36,7 +36,7 @@ const WHY_ICONS: IconName[] = ['gem', 'shield', 'search', 'user', 'eye', 'lock']
 const SORTS: SortKey[] = ['featured', 'newest', 'popular', 'price-asc', 'price-desc'];
 
 export default function Home() {
-  const { t, p, lang } = useI18n();
+  const { t, p, u, lang } = useI18n();
   useSeo(t.meta.home.title, t.meta.home.desc);
   const all = useListings();
   const pop = useDB(popularity);
@@ -72,9 +72,6 @@ export default function Home() {
               <Link to="/list-your-number" className="btn btn-ghost-light btn-lg" data-testid="hero-sell">{p.hero.sell}</Link>
             </m.div>
           </div>
-          <m.div className="hero-plate" aria-hidden="true" initial={{ opacity: 0, y: 36, rotateX: 18 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 1.3, ease, delay: 0.35 }}>
-            <div className="hp-float"><Plate code="PC" number="1" emirate="dubai" demo /></div>
-          </m.div>
         </div>
       </section>
 
@@ -136,6 +133,20 @@ export default function Home() {
               );
             })}
           </div>
+          <Reveal y={16}>
+            <div className="bike-band" data-testid="bike-band">
+              <Photo name="bike" decorative />
+              <div className="bb-txt">
+                <h3><Icon name="bike" />{u.vehicle.bikesTitle}</h3>
+                <p>{u.vehicle.bikesLead}</p>
+                <div className="row-actions">
+                  <Link to="/numbers?vehicle=bike" className="btn btn-gold" data-testid="home-bikes">{u.vehicle.bikesCta}<Icon name="arrow" className="flip-rtl" /></Link>
+                  <Link to="/list-your-number?vehicle=bike" className="btn btn-ghost-light">{p.hero.sell}</Link>
+                </div>
+              </div>
+              <div className="bb-plates" aria-hidden="true"><Plate vehicle="bike" code="2" number="500" emirate="dubai" demo /><Plate vehicle="bike" code="1" number="8080" emirate="dubai" demo /></div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -161,7 +172,7 @@ export default function Home() {
             <h2 className="display-2">{p.concierge.title}</h2>
             <p className="sec-lead">{p.concierge.lead}</p>
             <div className="concierge-plates" aria-hidden="true">
-              <Photo name="find" sizes="(max-width: 900px) 100vw, 40vw" decorative />
+              <Photo name="showroom" sizes="(max-width: 900px) 100vw, 40vw" decorative />
               <Plate code="?" number="77??" emirate="abu-dhabi" variant="midnight" />
             </div>
           </Reveal>
@@ -203,7 +214,7 @@ export default function Home() {
           <div className="journeys">
             {([['buy', '/numbers'], ['sell', '/list-your-number'], ['find', '/find-my-number']] as const).map(([k, to], i) => (
               <Reveal key={k} delay={stagger(i, 0.1)} className="journey">
-                <div className="j-media"><Photo name={(['tail', 'match', 'sell'] as const)[i]} sizes="(max-width: 900px) 100vw, 33vw" /><span className="j-no">0{i + 1}</span></div>
+                <div className="j-media"><Photo name={(['porsche', 'bentley', 'cabin'] as const)[i]} sizes="(max-width: 900px) 100vw, 33vw" /><span className="j-no">0{i + 1}</span></div>
                 <h3>{p.journeys[k].t}</h3>
                 <ol>{p.journeys[k].s.map((s, j) => <li key={s}><span>{j + 1}</span>{s}</li>)}</ol>
                 <Link to={to} className="link-arrow">{k === 'buy' ? p.nav.explore : k === 'sell' ? p.nav.sell : p.nav.find}<Icon name="arrow" /></Link>

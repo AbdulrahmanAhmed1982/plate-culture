@@ -1,14 +1,15 @@
 /** Interface texts added with the 2.0 experience (filters, steps, enquiries, photos). Keep the same keys in ux-ar.ts. */
 const uxEn = {
   tabs: { home: 'Home', explore: 'Explore', sell: 'Sell', enquiries: 'Enquiries', account: 'Account', label: 'Quick navigation' },
+  vehicle: { label: 'Vehicle type', all: 'All plates', car: 'Cars', bike: 'Motorcycles', oneCar: 'Car', oneBike: 'Motorcycle', codeHint: 'Type the code as it appears on the motorcycle plate. Leave it empty if there is none.', bikesTitle: 'Special motorcycle plates', bikesLead: 'Your motorcycle deserves a number that suits you too. Browse motorcycle plates or list yours.', bikesCta: 'Browse motorcycle plates' },
   filters: {
     all: 'All emirates', emirate: 'Emirate', category: 'Category', code: 'Code', digits: 'Digits', pattern: 'Pattern', price: 'Price', availability: 'Availability', seller: 'Seller',
     codeType: 'Code type', letters: 'Letters', numbers: 'Numbers', anyType: 'Any type', anyCode: 'Any code',
-    typeNote: { letter: 'Plates in this emirate use letter codes.', number: 'Plates in this emirate use number codes.', both: 'Abu Dhabi and Sharjah use number codes. Dubai and the other emirates use letters.' },
+    typeNote: { bike: 'Motorcycle plates in Dubai use number codes.', bikeNone: 'We have no confirmed list of motorcycle codes for this emirate.', letter: 'Plates in this emirate use letter codes.', number: 'Plates in this emirate use number codes.', both: 'Abu Dhabi and Sharjah use number codes. Dubai and the other emirates use letters.' },
     listed: 'Price shown', request: 'Price on request (POA)', anyPrice: 'Any price', range: 'Price range (AED)',
     rangeHint: 'A price range leaves out plates listed as price on request.', requestHint: 'A price range does not apply to price on request.',
     owner: 'Owner', dealer: 'Dealer', sellerNote: 'Seller type is known only for plates added by registered members. Sample plates carry no seller.',
-    traits: 'Number style', shape: 'Shape or partial digits', position: 'Digits by position', featured: 'Featured only',
+    traits: 'Number style', shape: 'Shape or partial digits', position: 'Digits by position', featured: 'Featured only', from: 'From {n}', to: 'Up to {n}',
     apply: 'Show {n} plates', apply1: 'Show 1 plate', apply0: 'No plates match', done: 'Done', clear: 'Clear', clearAll: 'Clear all', active: 'Active filters', sortBy: 'Sort by', open: 'Filters', region: 'Filter plates',
   },
   card: { enquire: 'Enquire', poa: 'Price on request', owner: 'Owner', dealer: 'Dealer', digits: '{n} digits', digits1: '1 digit' },

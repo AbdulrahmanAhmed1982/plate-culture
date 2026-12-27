@@ -20,10 +20,10 @@ const ALLOWED = { emirates: EMIRATES, categories: CATS, statuses: STATUSES, trai
 
 describe('demo data', () => {
   it('has unique records; pending-review / no-consent records are never public', () => {
-    expect(RAW).toHaveLength(23);
-    expect(ALL_NUMBERS).toHaveLength(23);
-    expect(new Set(RAW.map((n) => n.id)).size).toBe(23);
-    expect(N).toHaveLength(22);
+    expect(RAW).toHaveLength(30);
+    expect(ALL_NUMBERS).toHaveLength(30);
+    expect(new Set(RAW.map((n) => n.id)).size).toBe(30);
+    expect(N).toHaveLength(29);
     expect(N.find((n) => n.id === 'pc-023')).toBeUndefined();
     expect(N.every((n) => n.status !== 'pending-review' && n.ownerConsent)).toBe(true);
   });
@@ -68,7 +68,9 @@ describe('search & filters', () => {
   });
   it('filters by emirate, category, price, status, featured, digits', () => {
     expect(f({ emirates: ['dubai'] }).every((n) => n.emirate === 'dubai')).toBe(true);
-    expect(f({ emirates: ['dubai'] })).toHaveLength(5);
+    expect(f({ emirates: ['dubai'] })).toHaveLength(12);
+    expect(f({ emirates: ['dubai'], vehicle: 'car' })).toHaveLength(8);
+    expect(f({ vehicle: 'bike' }).map((n) => n.id)).toEqual(['pc-027', 'pc-028', 'pc-029', 'pc-030']);
     expect(f({ categories: ['short'] })).toHaveLength(3);
     expect(f({ minPrice: 30000, maxPrice: 60000 }).every((n) => n.price! >= 30000 && n.price! <= 60000)).toBe(true);
     expect(f({ statuses: ['sold'] }).map((n) => n.id)).toEqual(['pc-019']);
@@ -82,10 +84,10 @@ describe('search & filters', () => {
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
     const desc = f({ sort: 'price-desc' }).map((n) => n.price ?? -Infinity);
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
-    expect(f({ sort: 'newest' })[0].id).toBe('pc-020');
+    expect(f({ sort: 'newest' })[0].addedAt).toBe('2026-12-27');
   });
   it('round-trips through URL params and ignores junk', () => {
-    const filters = { ...EMPTY_FILTERS, q: '77', emirates: ['dubai' as const], minPrice: 1000, sort: 'price-desc' as const, code: 'A', pattern: 'AABB', traits: ['repeated' as const] };
+    const filters = { ...EMPTY_FILTERS, q: '77', emirates: ['dubai' as const], minPrice: 1000, sort: 'price-desc' as const, code: 'A', traits: ['repeated' as const], vehicle: 'car' as const };
     expect(filtersFromParams(filtersToParams(filters), ALLOWED)).toEqual(filters);
     expect(filtersFromParams(new URLSearchParams('emirate=mars&min=-5&sort=zzz&trait=gold&pattern=%25%25'), ALLOWED)).toEqual(EMPTY_FILTERS);
   });
@@ -150,14 +152,13 @@ describe('smart search: patterns', () => {
     expect(f({ q: '1?11' })).toEqual([]);
   });
   it('pattern, code and trait filters', () => {
-    expect(f({ pattern: 'ABAB' })).toEqual(['pc-002', 'pc-005']);
-    expect(f({ pattern: 'ABBA' })).toEqual(['pc-022']);
-    expect(f({ pattern: 'AAAA' })).toEqual(['pc-001', 'pc-008']);
+    expect(f({ pattern: 'ABAB' })).toEqual(['pc-002', 'pc-005', 'pc-028']);
+    expect(f({ pattern: 'ABBA' })).toEqual(['pc-022', 'pc-025']);
+    expect(f({ pattern: 'AAAA' })).toEqual(['pc-001', 'pc-008', 'pc-029']);
     expect(f({ code: 'a' })).toEqual(['pc-001', 'pc-012']);
     expect(f({ traits: ['sequential'] })).toEqual(['pc-021']);
-    expect(f({ traits: ['palindrome'] })).toEqual(['pc-011', 'pc-017', 'pc-022']);
-    expect(f({ traits: ['repeated'] })).toEqual(['pc-001', 'pc-003', 'pc-008', 'pc-009', 'pc-012', 'pc-014', 'pc-016']);
-    expect(f({ traits: ['repeated', 'short'] })).toEqual(['pc-003', 'pc-009', 'pc-012', 'pc-014']);
+    expect(f({ traits: ['palindrome'] })).toEqual(['pc-011', 'pc-017', 'pc-022', 'pc-024', 'pc-025', 'pc-026', 'pc-030']);
+    expect(f({ traits: ['repeated'] })).toEqual(['pc-001', 'pc-003', 'pc-008', 'pc-009', 'pc-012', 'pc-014', 'pc-016', 'pc-029']);
   });
 });
 

@@ -31,7 +31,7 @@ export default function Enquiries() {
 
   return (
     <>
-      <PageHero photo="contact"><h1>{M.title}</h1><p>{M.lead}</p></PageHero>
+      <PageHero photo="showroom"><h1>{M.title}</h1><p>{M.lead}</p></PageHero>
       <section className="section tight">
         <div className="container enq-page">
           <p className="notice neutral"><Icon name="lock" /><span>{M.local}</span></p>

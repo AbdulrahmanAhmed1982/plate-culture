@@ -1,4 +1,4 @@
-import type { PlateNumber, WantedRequest } from '../data/types';
+import { vehicleOf, type PlateNumber, type WantedRequest } from '../data/types';
 import { byPrice } from './filters';
 import { matchPattern, normalisePattern } from './patterns';
 
@@ -10,12 +10,13 @@ export interface MatchResult { ok: boolean; score: number; reasons: MatchReason[
 export const NEAR_BUDGET = 0.15;
 
 /**
- * Compare one listing with one request. Hard rules: emirate (if specified), code (if specified),
+ * Compare one listing with one request. Hard rules: car or motorcycle, emirate (if specified), code (if specified),
  * pattern (if specified), budget (max + 15%, skipped for "price on request"). Sold / unpublished listings never match.
  */
 export function matchScore(n: PlateNumber, w: WantedRequest): MatchResult {
   const no: MatchResult = { ok: false, score: 0, reasons: [] };
   if (n.status === 'sold' || n.status === 'pending-review' || w.status === 'fulfilled') return no;
+  if (vehicleOf(n) !== vehicleOf(w)) return no;
   const reasons: MatchReason[] = [];
   let score = 0;
 
