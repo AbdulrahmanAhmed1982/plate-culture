@@ -8,6 +8,7 @@ import { useWizard } from '../hooks/useWizard';
 import { isEmail, isUaeMobile } from '../utils/validation';
 import Icon from '../components/Icon';
 import Photo from '../components/Photo';
+import MotionLayer, { MotionToggle } from '../components/motion';
 import FormField, { aria, CheckField } from '../components/FormField';
 import Stepper, { StepNav, StepPanel } from '../components/Stepper';
 import { LogoMark } from '../components/Logo';
@@ -18,8 +19,9 @@ function Shell({ title, lead, children }: { title: string; lead: string; childre
   const { p, u } = useI18n();
   return (
     <section className="auth-split">
+      <MotionToggle />
       <div className="auth-side" aria-hidden="true">
-        <Photo name="auth" sizes="(max-width: 960px) 100vw, 45vw" eager decorative />
+        <Photo name="auth" sizes="(max-width: 960px) 100vw, 45vw" eager decorative /><MotionLayer scene="auth" />
         <div><LogoMark className="auth-mark" /><p className="as-1">{u.images.side1}</p><p>{u.images.side2}</p></div>
       </div>
       <div className="auth-main">

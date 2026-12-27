@@ -34,6 +34,10 @@ describe('emirate → code type → code', () => {
   it('counts match the results of the same choice', () => {
     for (const e of EMIRATES) expect(countWith(NUMBERS, EMPTY_FILTERS, { emirates: [e] })).toBe(applyFilters(NUMBERS, { ...EMPTY_FILTERS, emirates: [e] }).length);
   });
+  it('shows one emirate at a time, also from older links that name several', () => {
+    const f = filtersFromParams(new URLSearchParams('emirate=dubai,sharjah'), { emirates: EMIRATES, categories: [], statuses: [], traits: [] } as never);
+    expect(f.emirates).toEqual(['dubai']);
+  });
   it('keeps the new filters in the address', () => {
     const f = { ...EMPTY_FILTERS, codeType: 'letter' as const, pricing: 'request' as const, sellers: ['owner' as const] };
     expect(filtersFromParams(filtersToParams(f, new URLSearchParams()), { emirates: EMIRATES, categories: [], statuses: [], traits: [] } as never)).toMatchObject({ codeType: 'letter', pricing: 'request', sellers: ['owner'] });

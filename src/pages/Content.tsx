@@ -60,7 +60,7 @@ export function Valuation() {
   function onSubmit(e: FormEvent) { e.preventDefault(); if (valid) setRun({ ...f }); }
   return (
     <>
-      <PageHead photo="wheel" eyebrow={V.eyebrow} title={V.title} lead={V.lead} />
+      <PageHead photo="tail" eyebrow={V.eyebrow} title={V.title} lead={V.lead} />
       <section className="section">
         <div className="container val-layout">
           <form className="form-card val-form" onSubmit={onSubmit} noValidate data-testid="valuation-form">
@@ -161,7 +161,7 @@ export function Sold() {
   const sold = useListings().filter((n) => n.status === 'sold');
   return (
     <>
-      <PageHead photo="tail" title={p.sold.title} lead={p.sold.lead} />
+      <PageHead photo="wanted" title={p.sold.title} lead={p.sold.lead} />
       <section className="section">
         <div className="container">
           {sold.length ? <div className="grid-cards" data-testid="sold-grid">{sold.map((n) => <NumberCard key={n.id} n={n} />)}</div>

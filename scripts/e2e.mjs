@@ -24,8 +24,8 @@ const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
 };
 
-async function newPage(vp = 'desktop') {
-  const ctx = await browser.createBrowserContext();
+async function newPage(vp = 'desktop', from = browser) {
+  const ctx = await from.createBrowserContext();
   const page = await ctx.newPage();
   await page.setViewport(VIEWPORTS[vp]);
   page.errors = [];
@@ -188,8 +188,8 @@ section('3', async () => {
   check('Abu Dhabi offers number codes only', (await codes()).every((c) => /^\d+$/.test(c)) && await page.$eval('[data-filter=ctype][data-value=letter]', (e) => e.disabled));
   await tap(page, '[data-filter=code][data-value="11"]'); await sleep(150);
   check('code count matches the result', (await count(page)) === 1 && page.url().includes('code=11'));
-  await tap(page, '[data-filter=emirate][data-value=abu-dhabi]');
   await tap(page, '[data-filter=emirate][data-value=dubai]'); await sleep(200);
+  check('choosing Dubai replaces Abu Dhabi: one emirate at a time', new URL(page.url()).searchParams.get('emirate') === 'dubai' && (await page.$$('.em-opt[aria-pressed=true]')).length === 1);
   check('changing to Dubai clears the Abu Dhabi code and says so', !page.url().includes('code=') && (await count(page)) === 5 && (await text(page, '[data-testid=code-dropped]')).includes('11'));
   check('Dubai offers letter codes', (await codes()).every((c) => /^[A-Z]+$/.test(c)));
   await go(page, '/numbers?lang=en&emirate=sharjah&code=A');
@@ -225,6 +225,9 @@ section('4', async () => {
   await page.click('[data-testid=sheet-apply]');
   await sleep(400);
   check('mobile: Sharjah filter applied → 4', (await count(page)) === 4);
+  await sleep(500);
+  check('mobile: applying filters brings the results into view', await page.$eval('[data-testid=results]', (e) => e.getBoundingClientRect().top < window.innerHeight * 0.7));
+  check('mobile: the chosen emirate is visible in the rail', await page.$eval('.em-opt[aria-pressed=true]', (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }));
   await page.click('[data-testid=clear-all]');
   await sleep(200);
   check('mobile: clear all → 22', (await count(page)) === 22);
@@ -832,6 +835,37 @@ section('18', async () => {
   await page.close();
 }
 });
+
+// 19. Moving photographs
+for (const [id, vp] of [['19', 'desktop'], ['19b', 'mobile']]) {
+  section(id, async () => {
+    // Test machines have no graphics chip: draw in software here, which the site itself declines.
+    const gl = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(process.env.E2E_PROXY ? ['--proxy-server=' + process.env.E2E_PROXY] : [])] });
+    const page = await newPage(vp, gl);
+    await page.evaluateOnNewDocument(() => { window.__allowSoftwareGL = true; const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return real.call(this, t, o && { ...o, failIfMajorPerformanceCaveat: false }); }; });
+    const off = [];
+    for (const r of ROUTES) {
+      await go(page, r);
+      await page.waitForFunction(() => document.querySelector('[data-testid=motion]')?.dataset.state !== 'off', { timeout: 6000 }).catch(() => {});
+      if ((await page.$eval('[data-testid=motion]', (e) => e.dataset.state).catch(() => 'missing')) !== 'on') off.push(r);
+    }
+    check(`moving background runs on every page (${vp})`, off.length === 0, off.join());
+    const shot = () => page.screenshot({ encoding: 'base64', clip: { x: 0, y: 160, width: 300, height: 120 } });
+    await go(page, '/wanted?lang=en'); await sleep(1500);
+    const a = await shot(); await sleep(500);
+    check(`the picture really moves (${vp})`, a !== (await shot()));
+    await page.click('[data-testid=motion-toggle]'); await sleep(900);
+    const b = await shot(); await sleep(500);
+    check(`stop button freezes it (${vp})`, b === (await shot()));
+    await go(page, '/numbers?lang=en'); await sleep(400);
+    check(`the choice is kept on other pages (${vp})`, await page.$eval('[data-testid=motion-toggle]', (e) => /Play/.test(e.getAttribute('aria-label'))) && !!(await page.$('[data-testid=motion][data-paused]')));
+    check(`no errors with moving pictures (${vp})`, page.errors.length === 0, page.errors.join(' | '));
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await go(page, '/wanted?lang=en'); await sleep(400);
+    check(`reduced motion keeps the still photo (${vp})`, (await page.$eval('[data-testid=motion]', (e) => e.dataset.state)) === 'off');
+    await gl.close();
+  });
+}
 
 // 8. Crawl every internal link from every page
 section('8', async () => {

@@ -1,3 +1,4 @@
+import PageHero from '../components/PageHero';
 import { Link } from 'react-router-dom';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
@@ -13,10 +14,10 @@ export default function Policy({ kind }: { kind: 'privacy' | 'terms' }) {
   useSeo(t.meta[kind].title, t.meta[kind].desc);
   return (
     <>
-      <section className="page-hero"><div className="container">
+      <PageHero photo={kind === 'privacy' ? 'marina' : 'about'}>
         <h1>{doc.title}</h1>
         <p>{doc.lead}</p>
-      </div></section>
+      </PageHero>
       <section className="section tight">
         <div className="container legal-list" data-testid={`policy-${kind}`}>
           <p className="small muted">{fmt(doc.updated, { date: formatDate(UPDATED, lang) })}</p>

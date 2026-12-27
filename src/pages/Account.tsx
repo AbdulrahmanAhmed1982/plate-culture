@@ -3,6 +3,7 @@ import CodeSelect from '../components/CodeSelect';
 import PhotoUpload from '../components/PhotoUpload';
 import { loadPhotos, savePhotos } from '../services/photos';
 import { Link, useSearchParams } from 'react-router-dom';
+import { MovingPhoto } from '../components/PageHero';
 import { AnimatePresence, m } from 'framer-motion';
 import { useI18n, fmt } from '../i18n';
 import { useSeo } from '../hooks/useSeo';
@@ -48,6 +49,8 @@ export default function Account() {
   const go = (t: Tab) => setSp(t === 'overview' ? {} : { tab: t }, { replace: false });
 
   return (
+    <>
+    <div className="dash-banner"><MovingPhoto name="about" /></div>
     <section className="dash">
       <div className="container dash-layout">
         <aside className="dash-side" aria-label={A.title}>
@@ -74,6 +77,7 @@ export default function Account() {
         </div>
       </div>
     </section>
+    </>
   );
 }
 

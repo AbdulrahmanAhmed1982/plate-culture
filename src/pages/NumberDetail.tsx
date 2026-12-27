@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { MovingPhoto } from '../components/PageHero';
 import { useI18n, fmt } from '../i18n';
 import { useSeo, absoluteUrl } from '../hooks/useSeo';
 import { WANTED, plateLabel, refOf, wantedRef } from '../data/catalog';
@@ -73,6 +74,7 @@ function Detail({ n }: { n: PlateNumber }) {
   return (
     <>
       <section className="detail-hero">
+        <MovingPhoto name="match" />
         <div className="container">
           <nav aria-label={t.detail.breadcrumbs} className="crumbs">
             <Link to="/">{t.nav.home}</Link><Icon name="chevron" className="flip-rtl" />

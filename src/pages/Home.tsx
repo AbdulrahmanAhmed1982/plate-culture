@@ -11,6 +11,7 @@ import NumberCard from '../components/NumberCard';
 import Icon, { type IconName } from '../components/Icon';
 import Plate from '../components/Plate';
 import HeroScene from '../components/HeroScene';
+import MotionLayer, { MotionToggle } from '../components/motion';
 import HeroPhoto from '../components/HeroPhoto';
 import Photo from '../components/Photo';
 import SmartSearch from '../components/SmartSearch';
@@ -57,6 +58,7 @@ export default function Home() {
         <HeroScene />
         <HeroPhoto />
         <div className="lux-hero-veil" aria-hidden="true" />
+        <MotionToggle />
         <div className="container lux-hero-inner">
           <div className="lux-hero-copy">
             <m.p className="eyebrow" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}>{p.hero.eyebrow}</m.p>
@@ -169,7 +171,7 @@ export default function Home() {
 
       {/* 8 · WHY */}
       <section className="lux-section dark-lux why-photo">
-        <div className="wp-media" aria-hidden="true"><Photo name="wheel" decorative /></div>
+        <div className="wp-media" aria-hidden="true"><Photo name="wheel" decorative /><MotionLayer scene="wheel" /></div>
         <div className="container">
           <Reveal className="lux-head">
             <div>
