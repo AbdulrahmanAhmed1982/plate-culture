@@ -12,14 +12,15 @@ type ProNav = keyof ReturnType<typeof useI18n>['p']['nav'];
 
 export const NAV: { to: string; key: ProNav }[] = [
   { to: '/numbers', key: 'explore' },
+  { to: '/auctions', key: 'auctions' },
   { to: '/list-your-number', key: 'sell' },
   { to: '/find-my-number', key: 'find' },
-  { to: '/valuation', key: 'valuation' },
   { to: '/how-it-works', key: 'how' },
   { to: '/about', key: 'about' },
 ];
 
 export const MORE: { to: string; key: ProNav; icon: IconName }[] = [
+  { to: '/valuation', key: 'valuation', icon: 'gem' },
   { to: '/studio', key: 'draw', icon: 'pen' },
   { to: '/wanted', key: 'wanted', icon: 'search' },
   { to: '/matching', key: 'matching', icon: 'layers' },

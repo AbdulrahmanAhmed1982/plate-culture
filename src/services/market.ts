@@ -114,10 +114,10 @@ export function popularity(d: DB): Record<string, number> {
 /* ------------------------------------------------------------------ notifications */
 
 const PREF: Record<NotifType, keyof User['prefs'] | null> = {
-  match: 'newMatches', price: 'priceChanges', status: 'statusUpdates', inquiry: 'inquiries', offer: 'offers', system: null,
+  match: 'newMatches', price: 'priceChanges', status: 'statusUpdates', inquiry: 'inquiries', offer: 'offers', auction: null, system: null,
 };
 
-function pushNotif(d: DB, userId: string, type: NotifType, title: L10n, body: L10n, link: string) {
+export function pushNotif(d: DB, userId: string, type: NotifType, title: L10n, body: L10n, link: string) {
   const u = d.users.find((x) => x.id === userId);
   if (!u) return;
   const pref = PREF[type];

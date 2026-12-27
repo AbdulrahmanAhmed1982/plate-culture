@@ -16,6 +16,7 @@ import HeroPhoto from '../components/HeroPhoto';
 import Photo from '../components/Photo';
 import SmartSearch from '../components/SmartSearch';
 import PlateDesigner from '../components/PlateDesigner';
+import { HomeAuctions } from '../components/AuctionBits';
 import ConciergeForm from '../components/ConciergeForm';
 import Reveal, { stagger } from '../components/Reveal';
 
@@ -105,6 +106,8 @@ export default function Home() {
           </m.div>
         </div>
       </section>
+
+      <HomeAuctions />
 
       {/* 5 · CATEGORIES */}
       <section className="lux-section paper">

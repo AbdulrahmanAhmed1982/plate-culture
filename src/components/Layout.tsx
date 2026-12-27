@@ -8,11 +8,13 @@ import Footer from './Footer';
 import CompareBar from './CompareBar';
 import TabBar from './TabBar';
 import { EnquiryProvider } from './Enquiry';
+import { useAuctionClock } from './AuctionBits';
 
 export default function Layout() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const first = useRef(true);
+  useAuctionClock();
   useEffect(() => { window.scrollTo(0, 0); first.current = false; }, [pathname]);
   return (
     <EnquiryProvider>
